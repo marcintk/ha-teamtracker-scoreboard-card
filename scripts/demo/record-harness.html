@@ -231,9 +231,9 @@
         // four games per section keeps the stacked card compact; each has a mix of
         // live / final / upcoming so updates have something to change
         sections: [
-          { name: "NBA", entities: ["sensor.nba_bos", "sensor.nba_den", "sensor.nba_nyk", "sensor.nba_gs"], special_teams: ["bos"] },
-          { name: "NHL", group: 1, entities: ["sensor.nhl_col", "sensor.nhl_tb", "sensor.nhl_nyr", "sensor.nhl_bos"], special_teams: ["col"] },
-          { name: "Premier League", group: 1, entities: ["sensor.epl_liv", "sensor.epl_mci", "sensor.epl_tot", "sensor.epl_avl"], special_teams: ["liv"] },
+          { name: "NBA", entities: ["sensor.nba_bos", "sensor.nba_den", "sensor.nba_nyk", "sensor.nba_gs"], special_teams: ["bos"], limit: 4 },
+          { name: "NHL", group: 1, entities: ["sensor.nhl_col", "sensor.nhl_tb", "sensor.nhl_nyr", "sensor.nhl_bos"], special_teams: ["col"], limit: 4 },
+          { name: "Premier League", group: 1, entities: ["sensor.epl_liv", "sensor.epl_mci", "sensor.epl_tot", "sensor.epl_avl"], special_teams: ["liv"], limit: 4 },
         ],
       });
       document.getElementById("wrap").appendChild(card);
