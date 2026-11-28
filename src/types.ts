@@ -124,6 +124,8 @@ export interface CardConfig {
   fixed_refresh?: number;
   /** seconds per turn while a `section.group` number is shared by two or more sections (default 45; ≤0 falls back to 45) */
   slide_sec?: number;
+  /** show the filter and slide-control buttons in the first visible section header (default true; `false` hides them all and rotation runs unpaused) */
+  show_buttons?: boolean;
   /** characters shown in the TV-network badge before the `>` overflow marker (default 4; `0` hides the badge) */
   tv_badge?: number;
   /** team-name attribute shown on both sides: `name` (default), `long_name` or `abbr`; falls back to `name` when empty */

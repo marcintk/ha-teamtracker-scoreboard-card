@@ -38,6 +38,7 @@ export class Carousel {
   private _count = 0;
   private _sec = DEFAULT_SLIDE_SEC;
   private _filter: StateFilter | undefined;
+  private _showButtons = true;
 
   constructor(
     private readonly _onChange: () => void,
@@ -51,7 +52,8 @@ export class Carousel {
     this._sec = typeof s === "number" && s > 0 ? s : DEFAULT_SLIDE_SEC;
     this._index = 0;
     this._filter = undefined;
-    this._paused = this._reducedMotion();
+    this._showButtons = config?.show_buttons !== false;
+    this._paused = this._showButtons && this._reducedMotion();
     this.stop();
   }
 
@@ -108,7 +110,8 @@ export class Carousel {
     this._onChange();
   }
 
-  controls(): TemplateResult {
+  controls(): TemplateResult | typeof nothing {
+    if (!this._showButtons) return nothing;
     const p = this._paused;
     const slideCtrls = this.active
       ? html`<span class="slide-ctrls${p ? " paused" : ""}"
