@@ -18,17 +18,45 @@ export function rowGeometryPx(
   return (asPx(row_height) ?? DEFAULT_ROW_HEIGHT) + 2 * (asPx(row_padding) ?? DEFAULT_ROW_PADDING);
 }
 
+export const isGroupSection = (s: SectionConfig | undefined): boolean =>
+  typeof s?.group === "number";
+
+/** Config indexes of each set of sections sharing a `group` number, for groups of two or
+ *  more, in order of first appearance. A group of one has nothing to rotate. */
+export function rotatingGroups(sections: SectionConfig[]): number[][] {
+  const byGroup = new Map<number, number[]>();
+  sections.forEach((s, i) => {
+    if (isGroupSection(s))
+      byGroup.set(s.group as number, [...(byGroup.get(s.group as number) ?? []), i]);
+  });
+  return [...byGroup.values()].filter((members) => members.length >= 2);
+}
+
+const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b));
+
+/** Steps before every group is back where it started: the least common multiple of the
+ *  group sizes, or 1 when nothing rotates. */
+export function rotationLength(sections: SectionConfig[]): number {
+  return rotatingGroups(sections).reduce(
+    (len, members) => (len * members.length) / gcd(len, members.length),
+    1
+  );
+}
+
 const sectionRows = (s: SectionConfig): number =>
-  1 + Math.max(Number(s.limit ?? DEFAULT_LIMIT), Number(s.min_rows ?? 0));
+  1 + Math.max(Number(s.limit ?? DEFAULT_LIMIT), Number(s.preserved ?? 0));
 const sum = (xs: number[]): number => xs.reduce((a, b) => a + b, 0);
 
-/** Rows the card occupies: all sections stacked, or in carousel mode the pinned
- *  sections plus the tallest rotating one. */
+/** Rows the card occupies: all sections stacked, or in carousel mode the always-visible
+ *  sections plus the tallest member of each rotating group. */
 export function cardRows(sections: SectionConfig[], carousel: boolean): number {
   if (!carousel) return sum(sections.map(sectionRows));
-  const pinned = sections.filter((s) => s.pinned).map(sectionRows);
-  const rotating = sections.filter((s) => !s.pinned).map(sectionRows);
-  return sum(pinned) + Math.max(0, ...rotating);
+  const rotating = new Set(rotatingGroups(sections).flat());
+  const fixed = sections.filter((_, i) => !rotating.has(i)).map(sectionRows);
+  const groupHeights = rotatingGroups(sections).map((members) =>
+    Math.max(...members.map((i) => sectionRows(sections[i] as SectionConfig)))
+  );
+  return sum(fixed) + sum(groupHeights);
 }
 
 /** Every CSS custom property plus `ha-card`'s own inline style that a layout config and
@@ -80,15 +108,19 @@ export function buildHaCardStyle(
 }
 
 /** The section(s) currently visible, paired with their original config index: every
- *  section in stack mode, or in carousel mode the pinned sections plus the rotating one
- *  at `slideIndex` (wrapped into range), all in config order. */
+ *  section in stack mode, or in carousel mode the always-visible sections plus one member
+ *  of each rotating group (`step` wrapped into that group's size), all in config order. */
 export function resolveVisibleSections(
   sections: SectionConfig[],
   carousel: boolean,
-  slideIndex: number
+  step: number
 ): Array<[number, SectionConfig]> {
   if (!carousel) return Array.from(sections.entries());
-  const rotating = [...sections.keys()].filter((i) => !sections[i]?.pinned);
-  const current = rotating[((slideIndex % rotating.length) + rotating.length) % rotating.length];
-  return Array.from(sections.entries()).filter(([i, s]) => s.pinned || i === current);
+  const hidden = new Set(
+    rotatingGroups(sections).flatMap((members) => {
+      const current = members[((step % members.length) + members.length) % members.length];
+      return members.filter((i) => i !== current);
+    })
+  );
+  return Array.from(sections.entries()).filter(([i]) => !hidden.has(i));
 }

@@ -516,11 +516,11 @@ describe("sectionHtml", () => {
     expect(el.querySelector(".empty")?.textContent).toContain("No games found");
   });
 
-  describe("min_rows", () => {
+  describe("preserved", () => {
     const states = { "sensor.nba_lal": makeState("PRE", baseAttrs) };
 
-    it("adds a spacer for the rows missing below min_rows", () => {
-      const el = doc(sectionHtml({ ...section, min_rows: 4 }, states, Object.keys(states)));
+    it("adds a spacer for the rows missing below preserved", () => {
+      const el = doc(sectionHtml({ ...section, preserved: 4 }, states, Object.keys(states)));
       expect(el.querySelectorAll(".game-row")).toHaveLength(1);
       const style = el.querySelector<HTMLElement>(".row-spacer")?.getAttribute("style");
       expect(style).toContain("calc(3 *");
@@ -528,23 +528,23 @@ describe("sectionHtml", () => {
       expect(style).toContain("--ttsc-row-padding, 5px");
     });
 
-    it("adds no spacer when the games already fill min_rows", () => {
-      const el = doc(sectionHtml({ ...section, min_rows: 1 }, states, Object.keys(states)));
+    it("adds no spacer when the games already fill preserved", () => {
+      const el = doc(sectionHtml({ ...section, preserved: 1 }, states, Object.keys(states)));
       expect(el.querySelector(".row-spacer")).toBeNull();
     });
 
-    it("adds no spacer when min_rows is unset", () => {
+    it("adds no spacer when preserved is unset", () => {
       const el = doc(sectionHtml(section, states, Object.keys(states)));
       expect(el.querySelector(".row-spacer")).toBeNull();
     });
 
     it("keeps the header and reserves every row for an empty stacked section", () => {
-      const el = doc(sectionHtml({ ...section, min_rows: 3 }, {}, []));
+      const el = doc(sectionHtml({ ...section, preserved: 3 }, {}, []));
       expect(el.querySelector(".section-header")).not.toBeNull();
       expect(el.querySelector(".row-spacer")?.getAttribute("style")).toContain("calc(3 *");
     });
 
-    it("still renders nothing for an empty stacked section without min_rows", () => {
+    it("still renders nothing for an empty stacked section without preserved", () => {
       expect(doc(sectionHtml(section, {}, [])).innerHTML.trim()).not.toContain("section-header");
     });
   });
@@ -908,6 +908,7 @@ describe("buildCardTemplate", () => {
       prefix: "sensor.nba_",
       limit: 10,
       special_teams: [],
+      group: 1,
     };
     const build = (carousel: boolean, section: SectionConfig) =>
       doc(
@@ -938,10 +939,44 @@ describe("buildCardTemplate", () => {
     });
 
     it("an empty pinned section in carousel mode renders nothing of its own", () => {
-      const el = build(true, { ...empty, pinned: true });
+      const el = build(true, { ...empty, group: undefined });
       expect(el.querySelector(".section-header")).toBeNull();
       expect(el.querySelectorAll(".empty")).toHaveLength(1);
     });
+  });
+});
+
+describe("slide controls placement", () => {
+  it("renders the controls once, in the first visible section", () => {
+    const sections: Array<[number, SectionConfig]> = [
+      [0, { name: "Pinned", preserved: 1 }],
+      [1, { name: "A", group: 1 }],
+      [2, { name: "B", group: 1 }],
+    ];
+    const el = doc(
+      buildCardTemplate({
+        states: {},
+        trackedBySection: new Map([
+          [0, []],
+          [1, []],
+          [2, []],
+        ]),
+        options: { colors: {} } as never,
+        blink: { rowView: () => undefined } as never,
+        carousel: true,
+        visibleSections: sections,
+        slideControls: html`<span class="ctrl-marker"></span>`,
+        haCardStyle: "",
+        versionBadge: nothing,
+        debugTableHtml: null,
+      })
+    );
+    const headers = Array.from(el.querySelectorAll(".section-header"));
+    expect(headers.map((h) => h.querySelector(".ctrl-marker") !== null)).toEqual([
+      true,
+      false,
+      false,
+    ]);
   });
 });
 

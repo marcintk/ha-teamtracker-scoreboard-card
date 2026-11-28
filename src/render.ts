@@ -6,6 +6,7 @@ import { FILTER_LABEL } from "./carousel.js";
 import type { RenderOptions } from "./config.js";
 import { sectionBlinkOn } from "./config-match.js";
 import { CSS_VARS } from "./css-vars.js";
+import { isGroupSection } from "./layout.js";
 import { buildRowView, type RowFlags } from "./row-view.js";
 import { selectRows } from "./section-rows.js";
 import { CARD_STYLES } from "./styles.js";
@@ -118,13 +119,17 @@ export function sectionHtml(
     }
   );
 
-  const missingRows = Math.max(0, Number(section.min_rows ?? 0) - rows.length);
+  const missingRows = Math.max(0, Number(section.preserved ?? 0) - rows.length);
   const spacer = missingRows
     ? html`<div class="row-spacer" style=${spacerStyle(missingRows)}></div>`
     : nothing;
 
   if (!rows.length)
-    return carousel ? emptyHtml() : missingRows ? html`${header}${spacer}` : nothing;
+    return carousel || controls !== nothing || stateFilter
+      ? emptyHtml()
+      : missingRows
+        ? html`${header}${spacer}`
+        : nothing;
   return html`${header}${rows}${spacer}`;
 }
 
@@ -152,6 +157,7 @@ export interface CardTemplateInput {
  *  lit's `render()`; this function owns none of that, so it's testable with a plain
  *  object in, a `TemplateResult` out. */
 export function buildCardTemplate(input: CardTemplateInput): TemplateResult {
+  const controlsOwner = input.visibleSections[0]?.[0];
   const sectionTemplates = input.visibleSections.map(([i, section]) =>
     sectionHtml(
       section,
@@ -160,8 +166,8 @@ export function buildCardTemplate(input: CardTemplateInput): TemplateResult {
       input.options.colors,
       {
         ...input.options,
-        carousel: input.carousel && !section.pinned,
-        controls: section.pinned ? nothing : input.slideControls,
+        carousel: input.carousel && isGroupSection(section),
+        controls: i === controlsOwner ? input.slideControls : nothing,
         blink: input.blink,
         stateFilter: input.stateFilter,
       }

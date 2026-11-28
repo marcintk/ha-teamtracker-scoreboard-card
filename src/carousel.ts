@@ -1,4 +1,5 @@
 import { html, nothing, type TemplateResult } from "lit";
+import { rotationLength } from "./layout.js";
 import { CancelableTimer } from "./timer.js";
 import type { CardConfig, StateFilter } from "./types.js";
 import { DEFAULT_SLIDE_SEC } from "./utils.js";
@@ -29,13 +30,12 @@ const FILTERS = (Object.keys(FILTER_LABEL) as StateFilter[]).map(
   (f) => [f, FILTER_LABEL[f]] as const
 );
 
-/** slide-mode rotation state + timer; holds no hass/config, the card re-renders via `onChange`. */
+/** slide rotation state + timer; holds no hass/config, the card re-renders via `onChange`. */
 export class Carousel {
   private _timer = new CancelableTimer();
   private _index = 0;
   private _paused = false;
   private _count = 0;
-  private _slide = false;
   private _sec = DEFAULT_SLIDE_SEC;
   private _filter: StateFilter | undefined;
 
@@ -45,8 +45,7 @@ export class Carousel {
   ) {}
 
   configure(config: CardConfig | null): void {
-    this._count = (config?.sections ?? []).filter((s) => !s?.pinned).length;
-    this._slide = config?.mode === "slide";
+    this._count = rotationLength(config?.sections ?? []);
     const s = config?.slide_sec;
     // a missing / non-positive value falls back to 45
     this._sec = typeof s === "number" && s > 0 ? s : DEFAULT_SLIDE_SEC;
@@ -56,9 +55,9 @@ export class Carousel {
     this.stop();
   }
 
-  /** `mode: "slide"` with at least two non-pinned sections to rotate through. */
+  /** at least one `section.group` number shared by two or more sections. */
   get active(): boolean {
-    return this._slide && this._count >= 2;
+    return this._count >= 2;
   }
 
   get index(): number {
@@ -109,9 +108,17 @@ export class Carousel {
     this._onChange();
   }
 
-  controls(): TemplateResult | typeof nothing {
-    if (!this.active) return nothing;
+  controls(): TemplateResult {
     const p = this._paused;
+    const slideCtrls = this.active
+      ? html`<span class="slide-ctrls${p ? " paused" : ""}"
+          >${slideBtn("Previous section", () => this.step(-1), "nav prev")}${slideBtn(
+            p ? "Resume rotation" : "Stop rotation",
+            () => this.toggle(),
+            p ? "toggle paused" : "toggle"
+          )}${slideBtn("Next section", () => this.step(1), "nav next")}</span
+        >`
+      : nothing;
     return html`<span class="header-ctrls"
       ><span class="filter-ctrls"
         >${FILTERS.map(([f, label]) => {
@@ -124,13 +131,7 @@ export class Carousel {
             @click=${() => this.toggleFilter(f)}
           ></button>`;
         })}</span
-      ><span class="slide-ctrls${p ? " paused" : ""}"
-        >${slideBtn("Previous section", () => this.step(-1), "nav prev")}${slideBtn(
-          p ? "Resume rotation" : "Stop rotation",
-          () => this.toggle(),
-          p ? "toggle paused" : "toggle"
-        )}${slideBtn("Next section", () => this.step(1), "nav next")}</span
-      ></span
+      >${slideCtrls}</span
     >`;
   }
 }

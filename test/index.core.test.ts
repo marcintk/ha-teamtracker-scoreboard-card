@@ -65,9 +65,9 @@ describe("SportScoreboardCard core", () => {
       expect(card.getCardSize()).toBe(1);
     });
 
-    it("returns 1 for mode: slide with no sections", () => {
+    it("returns 1 with no sections", () => {
       const card = makeCard();
-      card._config = { mode: "slide" };
+      card._config = {};
       expect(card.getCardSize()).toBe(1);
     });
 

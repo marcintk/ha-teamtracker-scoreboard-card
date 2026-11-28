@@ -42,7 +42,14 @@ export const CARD_STYLES = `
     white-space: nowrap;
     pointer-events: none;
   }
-  .header-ctrls { display: inline-flex; align-items: center; gap: 1px; flex: none; }
+  .header-ctrls {
+    --sc-btn-radius: calc(6px * var(${CSS_VARS.fontScale}, 1));
+    display: inline-flex;
+    align-items: center;
+    gap: 0;
+    flex: none;
+  }
+  .filter-ctrls + .slide-ctrls { margin-left: -1px; }
   .filter-ctrls, .slide-ctrls { display: inline-flex; align-items: center; gap: 0; flex: none; }
   /* grouped-pill treatment mirroring ha-planetary-solar-system-card's .nav
      buttons: translucent fill, 1px divider border, shared edges collapsed via
@@ -75,8 +82,6 @@ export const CARD_STYLES = `
     justify-content: center;
   }
   .slide-btn + .slide-btn { margin-left: -1px; }
-  .slide-btn:first-child { border-radius: 0; }
-  .slide-btn:last-child { border-radius: 0 6px 6px 0; }
   /* the stop / resume icons are drawn as CSS shapes, not font glyphs: square
      and triangle glyphs both position off the text baseline and how far off
      depends on the font, so a glyph never sits reliably centred. A pseudo-
@@ -165,8 +170,14 @@ export const CARD_STYLES = `
     clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
   }
   .filter-btn + .filter-btn { margin-left: -1px; }
-  .filter-btn:first-child { border-radius: 6px 0 0 6px; }
-  .filter-btn:last-child { border-radius: 0; }
+  .header-ctrls > :first-child > :first-child {
+    border-top-left-radius: var(--sc-btn-radius);
+    border-bottom-left-radius: var(--sc-btn-radius);
+  }
+  .header-ctrls > :last-child > :last-child {
+    border-top-right-radius: var(--sc-btn-radius);
+    border-bottom-right-radius: var(--sc-btn-radius);
+  }
   .filter-btn:hover { color: #ccc; z-index: 1; }
   .filter-btn:focus-visible { outline: 1px solid #2196F3; outline-offset: 1px; z-index: 1; }
   .filter-btn.active { color: #2196F3; border-color: #2196F3; z-index: 1; }

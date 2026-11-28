@@ -58,10 +58,10 @@ export interface SectionConfig {
   /** explicit entity id list; when set, takes precedence over `prefix` */
   entities?: string[];
   limit?: number;
-  /** `mode: slide` only: keep this section always visible while the others rotate */
-  pinned?: boolean;
+  /** sections sharing a `group` number take turns in one spot, one at a time; no `group` = always visible */
+  group?: number;
   /** always reserve vertical space for at least this many rows, even with fewer games (default none) */
-  min_rows?: number;
+  preserved?: number;
   special_teams?: string[];
   /** blink the previous score once before revealing a new one; on unless literally `false` */
   score_blink?: boolean;
@@ -122,9 +122,7 @@ export interface CardConfig {
   /** throttle delay (seconds) before rendering after an event (default 5; `0` = render at once) */
   lazy_refresh?: number;
   fixed_refresh?: number;
-  /** `stack` (default) shows every section; `slide` rotates one at a time (needs ≥2 sections) */
-  mode?: "stack" | "slide";
-  /** seconds per section while `mode: slide` (default 45; ≤0 falls back to 45) */
+  /** seconds per turn while a `section.group` number is shared by two or more sections (default 45; ≤0 falls back to 45) */
   slide_sec?: number;
   /** characters shown in the TV-network badge before the `>` overflow marker (default 4; `0` hides the badge) */
   tv_badge?: number;

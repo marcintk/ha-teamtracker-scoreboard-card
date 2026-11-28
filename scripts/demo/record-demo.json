@@ -15,14 +15,13 @@
   "harness_config": {
     "file": "scripts/demo/record-harness.html",
     "card_setConfig": {
-      "mode": "slide",
       "slide_sec": 4,
       "lazy_refresh": 0,
       "layout": { "height": "289px" },
       "sections": [
-        "NBA — 8 games (sensor.nba_, view schedule, special bos)",
-        "NHL — 8 games (sensor.nhl_, view schedule, special col)",
-        "Premier League — 8 games (sensor.epl_, view schedule, special liv)"
+        "NBA — 8 games (sensor.nba_, group 1, view schedule, special bos)",
+        "NHL — 8 games (sensor.nhl_, group 1, view schedule, special col)",
+        "Premier League — 8 games (sensor.epl_, group 1, view schedule, special liv)"
       ],
       "note": "every section uses `view: schedule` (the default) — one row per game, live (IN) games first, then every other game by |date − now|. `layout.height` is pinned to 289px so the frame shows the header + 7 rows and crops the last one. `slide_sec` is 4 and the recorder holds long on each slide."
     },
