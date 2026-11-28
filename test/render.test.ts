@@ -968,6 +968,14 @@ describe("buildCardTemplate", () => {
       expect(el.querySelector(".empty")).toBeNull();
     });
 
+    it("an empty always-visible section that owns the controls keeps its header without a spacer when nothing is preserved", () => {
+      const el = build([], { ...empty, group: undefined }, { controls: true });
+      expect(headerCount(el)).toBe(2);
+      expect(el.querySelector(".ctrl-marker")).not.toBeNull();
+      expect(el.querySelector(".row-spacer")).toBeNull();
+      expect(el.querySelector(".empty")).toBeNull();
+    });
+
     it("explains an empty card on the controls-owner section when no section has games", () => {
       const el = build([], { ...empty, group: undefined }, { controls: true, withGame: false });
       expect(el.querySelector(".ctrl-marker")).not.toBeNull();
