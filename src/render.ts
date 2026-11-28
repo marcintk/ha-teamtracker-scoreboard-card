@@ -2,13 +2,14 @@ import { html, nothing, type TemplateResult } from "lit";
 import { keyed } from "lit/directives/keyed.js";
 import { unsafeHTML } from "lit/directives/unsafe-html.js";
 import type { BlinkTracker } from "./blink.js";
+import { FILTER_LABEL } from "./carousel.js";
 import type { RenderOptions } from "./config.js";
 import { sectionBlinkOn } from "./config-match.js";
 import { CSS_VARS } from "./css-vars.js";
 import { buildRowView, type RowFlags } from "./row-view.js";
 import { selectRows } from "./section-rows.js";
 import { CARD_STYLES } from "./styles.js";
-import type { ColorsConfig, HassEntity, HassStates, SectionConfig } from "./types.js";
+import type { ColorsConfig, HassEntity, HassStates, SectionConfig, StateFilter } from "./types.js";
 import { DEFAULT_ROW_HEIGHT, DEFAULT_ROW_PADDING, DEFAULT_TV_BADGE_CHARS } from "./utils.js";
 import { logoHtml, messageHtml, tvHtml } from "./widgets.js";
 
@@ -62,6 +63,7 @@ const spacerStyle = (rows: number): string =>
  *  the same 9-positional-param shallowness `rowHtml` was already fixed for. */
 export interface SectionFlags extends Partial<Omit<RenderOptions, "colors">> {
   carousel?: boolean;
+  stateFilter?: StateFilter;
   controls?: TemplateResult | typeof nothing;
   /** per-row blink display; omitted means nothing blinks */
   blink?: Pick<BlinkTracker, "rowView">;
@@ -81,6 +83,7 @@ export function sectionHtml(
     tvBadge = DEFAULT_TV_BADGE_CHARS,
     nameFormat = "name",
     liveFirst = false,
+    stateFilter,
     blink,
   } = flags;
   const { name } = section;
@@ -94,9 +97,11 @@ export function sectionHtml(
     controls === nothing
       ? html`<div class="section-header" style=${colors.header ? `color:${colors.header}` : nothing}><span class="section-title">${name}</span></div>`
       : html`<div class="section-header has-controls" style=${colors.header ? `color:${colors.header}` : nothing}><span class="section-title">${name}</span>${controls}</div>`;
-  const emptyHtml = () =>
-    html`${header}<div class="empty">No games found — check your section prefixes.</div>`;
-  const rows = selectRows(section, states, entityIds, { liveFirst }).map(
+  const emptyText = stateFilter
+    ? `No games match the ${FILTER_LABEL[stateFilter]} filter.`
+    : "No games found — check your section prefixes.";
+  const emptyHtml = () => html`${header}<div class="empty">${emptyText}</div>`;
+  const rows = selectRows(section, states, entityIds, { liveFirst, stateFilter }).map(
     ({ entityId, special, opponentSpecial }) => {
       // selectRows only returns ids present in states with a valid state, so this is defined
       const entity = states[entityId] as HassEntity;
@@ -135,6 +140,7 @@ export interface CardTemplateInput {
   carousel: boolean;
   visibleSections: Array<[number, SectionConfig]>;
   slideControls: TemplateResult | typeof nothing;
+  stateFilter?: StateFilter;
   haCardStyle: string;
   versionBadge: TemplateResult | typeof nothing;
   /** pre-rendered debug-overlay table HTML, or null when `debug` is off. */
@@ -157,6 +163,7 @@ export function buildCardTemplate(input: CardTemplateInput): TemplateResult {
         carousel: input.carousel && !section.pinned,
         controls: section.pinned ? nothing : input.slideControls,
         blink: input.blink,
+        stateFilter: input.stateFilter,
       }
     )
   );

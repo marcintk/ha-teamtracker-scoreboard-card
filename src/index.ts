@@ -130,6 +130,7 @@ export class SportScoreboardCard extends HTMLElement {
         carousel,
         visibleSections,
         slideControls: this._carousel.controls(),
+        stateFilter: this._carousel.stateFilter,
         haCardStyle,
         versionBadge,
         debugTableHtml: debug ? this._debug.tableHtml() : null,

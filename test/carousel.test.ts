@@ -222,4 +222,33 @@ describe("Carousel", () => {
     expect(btns[2]?.classList.contains("nav")).toBe(true);
     expect(btns[2]?.classList.contains("next")).toBe(true);
   });
+
+  it("toggleFilter sets, switches and clears stateFilter, notifies, and does not pause", () => {
+    const { c, onChange } = make({ mode: "slide", sections: secs(3) });
+    expect(c.stateFilter).toBeUndefined();
+    c.toggleFilter("IN");
+    expect(c.stateFilter).toBe("IN");
+    c.toggleFilter("POST");
+    expect(c.stateFilter).toBe("POST");
+    c.toggleFilter("POST");
+    expect(c.stateFilter).toBeUndefined();
+    expect(onChange).toHaveBeenCalledTimes(3);
+    expect(c.paused).toBe(false);
+  });
+
+  it("keeps the rotation timer running when a filter is toggled", () => {
+    const { c } = make({ mode: "slide", slide_sec: 10, sections: secs(3) });
+    c.sync();
+    c.toggleFilter("PRE");
+    vi.advanceTimersByTime(10_000);
+    expect(c.index).toBe(1);
+    expect(c.stateFilter).toBe("PRE");
+  });
+
+  it("configure clears the filter", () => {
+    const { c } = make({ mode: "slide", sections: secs(3) });
+    c.toggleFilter("IN");
+    c.configure({ mode: "slide", sections: secs(3) });
+    expect(c.stateFilter).toBeUndefined();
+  });
 });

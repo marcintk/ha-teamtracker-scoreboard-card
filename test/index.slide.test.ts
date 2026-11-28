@@ -291,7 +291,9 @@ describe("SportScoreboardCard slide mode", () => {
     };
 
     const slideButtons = (c: SportScoreboardCard) =>
-      Array.from(c.shadowRoot?.querySelectorAll<HTMLButtonElement>(".section-header button") ?? []);
+      Array.from(
+        c.shadowRoot?.querySelectorAll<HTMLButtonElement>(".section-header button.slide-btn") ?? []
+      );
 
     const ctrl = (c: SportScoreboardCard, title: string) =>
       c.shadowRoot?.querySelector<HTMLButtonElement>(`.section-header button[title="${title}"]`);
@@ -551,7 +553,7 @@ describe("SportScoreboardCard slide mode", () => {
       const header = card.shadowRoot?.querySelector(".section-header");
       expect(header).not.toBeNull();
       expect(card.shadowRoot?.querySelector(".empty")?.textContent).toContain("No games found");
-      expect(card.shadowRoot?.querySelectorAll(".section-header button")).toHaveLength(3);
+      expect(card.shadowRoot?.querySelectorAll(".section-header button.slide-btn")).toHaveLength(3);
     });
 
     it("renders the empty carousel slide when the active section has entities but limit 0", () => {
@@ -708,6 +710,322 @@ describe("SportScoreboardCard slide mode", () => {
       card._render();
       vi.advanceTimersByTime(45_000);
       expect(card._carousel.index).toBe(1);
+    });
+  });
+
+  describe("state filter buttons", () => {
+    useFakeTimers();
+
+    type SlideConfig = NonNullable<SportScoreboardCard["_config"]> & { slide_sec?: number };
+
+    const section = (name: string, prefix: string, pinned = false) => ({
+      name,
+      prefix,
+      limit: 5,
+      special_teams: [] as string[],
+      ...(pinned ? { pinned: true } : {}),
+    });
+
+    const filterCard = () => {
+      const card = makeCard();
+      card._config = {
+        sections: [
+          section("Pinned", "sensor.pin_", true),
+          section("One", "sensor.one_"),
+          section("Two", "sensor.two_"),
+        ],
+        mode: "slide",
+        slide_sec: 30,
+      } as SlideConfig;
+      card._carousel.configure(card._config);
+      const states: Record<string, ReturnType<typeof makeState>> = {};
+      for (const p of ["pin", "one", "two"]) {
+        for (const st of ["IN", "PRE", "POST"]) {
+          states[`sensor.${p}_${st.toLowerCase()}`] = makeState(st, {
+            ...baseAttrs,
+            team_name: `${p}${st}`,
+          });
+        }
+      }
+      card.hass = makeHass(states);
+      return card;
+    };
+
+    const filterBtn = (c: SportScoreboardCard, label: string) =>
+      Array.from(
+        c.shadowRoot?.querySelectorAll<HTMLButtonElement>(".section-header button.filter-btn") ?? []
+      ).find((b) => b.getAttribute("aria-label") === label);
+
+    const rowTeams = (c: SportScoreboardCard) =>
+      Array.from(c.shadowRoot?.querySelectorAll(".game-row") ?? []).map(
+        (r) => r.querySelector(".team-name")?.textContent?.trim() ?? ""
+      );
+
+    const rowTexts = (c: SportScoreboardCard) =>
+      Array.from(c.shadowRoot?.querySelectorAll(".game-row") ?? []).map((r) => r.textContent ?? "");
+
+    it("renders Pre / Live / Post / Special buttons that filter every section, pinned included", () => {
+      const card = filterCard();
+      const buttons = Array.from(
+        card.shadowRoot?.querySelectorAll(".section-header button.filter-btn") ?? []
+      );
+      expect(buttons.map((b) => b.textContent?.trim())).toEqual(["", "", "", ""]);
+      expect(
+        buttons.map((b) => b.className.split(/\s+/).filter((c) => c !== "filter-btn"))
+      ).toEqual([["pre"], ["live"], ["post"], ["special"]]);
+      for (const b of buttons) expect(b.classList.contains("filter-btn")).toBe(true);
+      expect(buttons.map((b) => b.getAttribute("title"))).toEqual([
+        "Pre",
+        "Live",
+        "Post",
+        "Special",
+      ]);
+      expect(buttons.map((b) => b.getAttribute("aria-label"))).toEqual([
+        "Pre",
+        "Live",
+        "Post",
+        "Special",
+      ]);
+
+      for (const [label, st] of [
+        ["Live", "IN"],
+        ["Pre", "PRE"],
+        ["Post", "POST"],
+      ] as const) {
+        filterBtn(card, label)?.click();
+        expect(rowTeams(card)).toEqual([`pin${st}`, `one${st}`]);
+      }
+    });
+
+    it("groups slide and filter buttons in one header-ctrls wrapper in the active header", () => {
+      const card = filterCard();
+      const header = card.shadowRoot?.querySelector(".section-header.has-controls");
+      expect(header).not.toBeNull();
+      const kids = Array.from(header?.children ?? []);
+      expect(kids).toHaveLength(2);
+      expect(kids[0]?.classList.contains("section-title")).toBe(true);
+      expect(kids[1]?.classList.contains("header-ctrls")).toBe(true);
+      const wrap = kids[1] as Element;
+      const groups = Array.from(wrap.children);
+      expect(groups).toHaveLength(2);
+      expect(groups[0]?.tagName).toBe("SPAN");
+      expect(groups[0]?.classList.contains("filter-ctrls")).toBe(true);
+      expect(groups[1]?.tagName).toBe("SPAN");
+      expect(groups[1]?.classList.contains("slide-ctrls")).toBe(true);
+      const filters = Array.from(groups[0]?.children ?? []);
+      expect(filters).toHaveLength(4);
+      for (const f of filters) {
+        expect(f.tagName).toBe("BUTTON");
+        expect(f.classList.contains("filter-btn")).toBe(true);
+      }
+      expect(groups[0]?.querySelectorAll("button.filter-btn")).toHaveLength(4);
+      expect(groups[1]?.querySelectorAll(".slide-btn")).toHaveLength(3);
+      expect(wrap.querySelectorAll(".slide-btn")).toHaveLength(3);
+      expect(wrap.querySelectorAll("button.filter-btn")).toHaveLength(4);
+    });
+
+    it("renders filter buttons only where the slide controls render", () => {
+      const headers = (c: SportScoreboardCard) =>
+        Array.from(c.shadowRoot?.querySelectorAll(".section-header") ?? []);
+      const filterCount = (h: Element) => h.querySelectorAll("button.filter-btn").length;
+      const states = {
+        "sensor.pin_pre": makeState("PRE", baseAttrs),
+        "sensor.one_pre": makeState("PRE", baseAttrs),
+        "sensor.two_pre": makeState("PRE", baseAttrs),
+      };
+      const build = (sections: ReturnType<typeof section>[], config: Record<string, unknown>) => {
+        const card = makeCard();
+        card._config = { sections, ...config } as SlideConfig;
+        card._carousel.configure(card._config);
+        card.hass = makeHass(states);
+        return card;
+      };
+
+      // stack mode: no filter buttons anywhere
+      const stack = build([section("One", "sensor.one_"), section("Two", "sensor.two_")], {});
+      expect(headers(stack)).toHaveLength(2);
+      expect(stack.shadowRoot?.querySelectorAll("button.filter-btn")).toHaveLength(0);
+
+      // single rotating section: no controls, no filter buttons
+      const single = build([section("One", "sensor.one_")], { mode: "slide", slide_sec: 30 });
+      expect(headers(single)).toHaveLength(1);
+      expect(single.shadowRoot?.querySelectorAll("button.filter-btn")).toHaveLength(0);
+
+      // slide mode, pinned + two rotating: only the active rotating header has them
+      const slide = build(
+        [
+          section("Pinned", "sensor.pin_", true),
+          section("One", "sensor.one_"),
+          section("Two", "sensor.two_"),
+        ],
+        { mode: "slide", slide_sec: 30 }
+      );
+      const hs = headers(slide);
+      expect(hs).toHaveLength(2);
+      const pinnedHeader = hs.find((h) => h.textContent?.includes("Pinned"));
+      const activeHeader = hs.find((h) => h.textContent?.includes("One"));
+      expect(pinnedHeader).toBeDefined();
+      expect(activeHeader).toBeDefined();
+      expect(filterCount(pinnedHeader as Element)).toBe(0);
+      expect(filterCount(activeHeader as Element)).toBe(4);
+    });
+
+    it("clicking the active filter again clears it; clicking another switches", () => {
+      const card = filterCard();
+      const all = rowTexts(card);
+      expect(all).toHaveLength(6);
+
+      filterBtn(card, "Live")?.click();
+      expect(rowTexts(card)).toHaveLength(2);
+      expect(rowTeams(card)).toEqual(["pinIN", "oneIN"]);
+      expect(filterBtn(card, "Live")?.getAttribute("aria-pressed")).toBe("true");
+
+      filterBtn(card, "Pre")?.click();
+      expect(rowTeams(card)).toEqual(["pinPRE", "onePRE"]);
+      expect(filterBtn(card, "Pre")?.getAttribute("aria-pressed")).toBe("true");
+      expect(filterBtn(card, "Live")?.getAttribute("aria-pressed")).toBe("false");
+
+      filterBtn(card, "Pre")?.click();
+      expect(rowTexts(card)).toEqual(all);
+      expect(filterBtn(card, "Pre")?.getAttribute("aria-pressed")).toBe("false");
+
+      filterBtn(card, "Live")?.click();
+      filterBtn(card, "Live")?.click();
+      expect(rowTexts(card)).toEqual(all);
+      expect(filterBtn(card, "Live")?.getAttribute("aria-pressed")).toBe("false");
+    });
+
+    it("shows a filter-specific message when a filter empties a section that has other games", () => {
+      const card = makeCard();
+      card._config = {
+        sections: [section("One", "sensor.one_"), section("Two", "sensor.two_")],
+        mode: "slide",
+        slide_sec: 30,
+      } as SlideConfig;
+      card._carousel.configure(card._config);
+      card.hass = makeHass({
+        "sensor.one_pre": makeState("PRE", { ...baseAttrs, team_name: "onePRE" }),
+      });
+
+      const emptyText = () => card.shadowRoot?.querySelector(".empty")?.textContent ?? "";
+
+      filterBtn(card, "Live")?.click();
+      expect(rowTexts(card)).toHaveLength(0);
+      expect(emptyText()).toContain("No games match the Live filter.");
+      expect(emptyText()).not.toContain("No games found");
+      expect(emptyText()).not.toContain("check your section prefixes");
+
+      filterBtn(card, "Post")?.click();
+      expect(emptyText()).toContain("No games match the Post filter.");
+      expect(emptyText()).not.toContain("No games found");
+    });
+
+    it("clicking a filter does not pause rotation; the section still advances", () => {
+      const card = filterCard();
+      const headerText = () =>
+        card.shadowRoot?.querySelector(".section-header.has-controls")?.textContent ?? "";
+      expect(headerText()).toContain("One");
+
+      filterBtn(card, "Live")?.click();
+      expect(card._carousel.paused).toBe(false);
+      const toggle = card.shadowRoot?.querySelector('[aria-label="Stop rotation"]');
+      expect(toggle).not.toBeNull();
+      expect(toggle?.classList.contains("paused")).toBe(false);
+      expect(card.shadowRoot?.querySelector('[aria-label="Resume rotation"]')).toBeNull();
+
+      vi.advanceTimersByTime(30_000);
+      expect(headerText()).toContain("Two");
+      expect(filterBtn(card, "Live")?.getAttribute("aria-pressed")).toBe("true");
+    });
+
+    describe("Special filter", () => {
+      const specialCard = () => {
+        const card = makeCard();
+        const sec = (name: string, prefix: string, pinned = false) => ({
+          ...section(name, prefix, pinned),
+          special_teams: [`${prefix}in`, `${prefix}post`],
+        });
+        card._config = {
+          sections: [
+            sec("Pinned", "sensor.pin_", true),
+            sec("One", "sensor.one_"),
+            sec("Two", "sensor.two_"),
+          ],
+          mode: "slide",
+          slide_sec: 30,
+        } as SlideConfig;
+        card._carousel.configure(card._config);
+        const states: Record<string, ReturnType<typeof makeState>> = {};
+        for (const p of ["pin", "one", "two"]) {
+          for (const st of ["IN", "PRE", "POST"]) {
+            states[`sensor.${p}_${st.toLowerCase()}`] = makeState(st, {
+              ...baseAttrs,
+              team_name: `${p}${st}`,
+            });
+          }
+        }
+        card.hass = makeHass(states);
+        return card;
+      };
+
+      it("shows only special-team games in every section regardless of state", () => {
+        const card = specialCard();
+        expect(rowTeams(card)).toHaveLength(6);
+        filterBtn(card, "Special")?.click();
+        expect(rowTeams(card).sort()).toEqual(["oneIN", "onePOST", "pinIN", "pinPOST"]);
+        expect(filterBtn(card, "Special")?.getAttribute("aria-pressed")).toBe("true");
+      });
+
+      it("is exclusive with the state buttons and toggles off when clicked again", () => {
+        const card = specialCard();
+        const all = rowTexts(card);
+        filterBtn(card, "Special")?.click();
+        filterBtn(card, "Live")?.click();
+        expect(rowTeams(card)).toEqual(["pinIN", "oneIN"]);
+        expect(filterBtn(card, "Live")?.getAttribute("aria-pressed")).toBe("true");
+        expect(filterBtn(card, "Special")?.getAttribute("aria-pressed")).toBe("false");
+
+        filterBtn(card, "Pre")?.click();
+        filterBtn(card, "Special")?.click();
+        expect(filterBtn(card, "Pre")?.getAttribute("aria-pressed")).toBe("false");
+        expect(filterBtn(card, "Special")?.getAttribute("aria-pressed")).toBe("true");
+
+        filterBtn(card, "Special")?.click();
+        expect(rowTexts(card)).toEqual(all);
+        expect(filterBtn(card, "Special")?.getAttribute("aria-pressed")).toBe("false");
+      });
+
+      it("shows the Special-specific empty message when it empties a section", () => {
+        const card = makeCard();
+        card._config = {
+          sections: [section("One", "sensor.one_"), section("Two", "sensor.two_")],
+          mode: "slide",
+          slide_sec: 30,
+        } as SlideConfig;
+        card._carousel.configure(card._config);
+        card.hass = makeHass({
+          "sensor.one_pre": makeState("PRE", { ...baseAttrs, team_name: "onePRE" }),
+        });
+        filterBtn(card, "Special")?.click();
+        expect(rowTexts(card)).toHaveLength(0);
+        expect(card.shadowRoot?.querySelector(".empty")?.textContent ?? "").toContain(
+          "No games match the Special filter."
+        );
+      });
+    });
+
+    it("setConfig resets the active filter", () => {
+      const card = filterCard();
+      const cfg = card._config as SlideConfig;
+      filterBtn(card, "Live")?.click();
+      expect(rowTexts(card)).toHaveLength(2);
+
+      card.setConfig(cfg);
+      card._render();
+      expect(rowTexts(card)).toHaveLength(6);
+      for (const label of ["Live", "Pre", "Post"]) {
+        expect(filterBtn(card, label)?.getAttribute("aria-pressed")).not.toBe("true");
+      }
     });
   });
 });

@@ -1,5 +1,7 @@
 export type GameState = "PRE" | "IN" | "POST" | "BYE";
 
+export type StateFilter = Exclude<GameState, "BYE"> | "SPECIAL";
+
 // Per-game score-blink timestamps, keyed by each side's own team_abbr (falling back to
 // the literal "team"/"opponent" when a sensor has no team_abbr) rather than by whichever
 // sensor currently wins game-key.ts's identity resolution — a game's two sibling sensors
