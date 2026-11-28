@@ -26,7 +26,6 @@ export class Carousel {
   private _paused = false;
   private _count = 0;
   private _sec = DEFAULT_SLIDE_SEC;
-  private _showButtons = true;
 
   constructor(
     private readonly _onChange: () => void,
@@ -39,7 +38,6 @@ export class Carousel {
     // a missing / non-positive value falls back to 45
     this._sec = typeof s === "number" && s > 0 ? s : DEFAULT_SLIDE_SEC;
     this._index = 0;
-    this._showButtons = config?.show_buttons !== false;
     this._paused = this._reducedMotion();
     this.stop();
   }
@@ -89,7 +87,7 @@ export class Carousel {
   }
 
   slideControls(): TemplateResult | typeof nothing {
-    if (!this._showButtons || !this.active) return nothing;
+    if (!this.active) return nothing;
     const p = this._paused;
     return html`<span class="slide-ctrls${p ? " paused" : ""}"
       >${slideBtn("Previous section", () => this.step(-1), "nav prev")}${slideBtn(

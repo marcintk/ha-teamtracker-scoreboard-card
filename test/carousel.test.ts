@@ -142,14 +142,6 @@ describe("Carousel", () => {
     expect(host.querySelector(".slide-ctrls")?.classList.contains("paused")).toBe(false);
   });
 
-  it("show_buttons: false renders no slide controls and still honours reduced motion", () => {
-    const { c } = make({ sections: secs(3), show_buttons: false }, true);
-    const host = document.createElement("div");
-    render(c.slideControls(), host);
-    expect(host.querySelector("button")).toBeNull();
-    expect(c.paused).toBe(true);
-  });
-
   it("controls() renders the paused state with a resume button", () => {
     const { c } = make({ sections: secs(3) }, true);
     const host = document.createElement("div");
