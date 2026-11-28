@@ -71,3 +71,7 @@ run = "npm run demo:record"
 description = "install dependencies and enable the repo's git hooks"
 depends = ["install"]
 run = "git config core.hooksPath .githooks"
+
+[tasks.quantify]
+description = "size/complexity numbers via the human-factor plugin (pass --line)"
+run = '''node "$(node -p "require(process.env.HOME+'/.claude/plugins/installed_plugins.json').plugins['human-factor@marcintk-plugins'][0].installPath")/src/tools/quantify.mjs"'''
