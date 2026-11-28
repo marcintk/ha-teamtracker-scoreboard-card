@@ -249,4 +249,33 @@ describe("selectRows", () => {
       expect(ids(rows)).toEqual(["sensor.wc_bra"]);
     });
   });
+
+  it("breaks same-time ties by team_name, not entity id", () => {
+    const tie: HassStates = {
+      "sensor.t_1": g("PRE", {
+        date: "2024-03-15T20:00:00Z",
+        team_name: "Zed",
+        team_abbr: "z1",
+        opponent_abbr: "o1",
+      }),
+      "sensor.t_2": g("PRE", {
+        date: "2024-03-15T20:00:00Z",
+        team_name: "Abe",
+        team_abbr: "a2",
+        opponent_abbr: "o2",
+      }),
+    };
+    const rows = selectRows({ name: "T", prefix: "sensor.t_" }, tie, ["sensor.t_1", "sensor.t_2"], {
+      liveFirst: false,
+    });
+    expect(ids(rows)).toEqual(["sensor.t_2", "sensor.t_1"]);
+  });
+
+  it("tolerates a valid-state sensor with no attributes object", () => {
+    const bare = { "sensor.b_1": { state: "PRE" } } as unknown as HassStates;
+    const rows = selectRows({ name: "B", prefix: "sensor.b_" }, bare, ["sensor.b_1"], {
+      liveFirst: false,
+    });
+    expect(ids(rows)).toEqual(["sensor.b_1"]);
+  });
 });
