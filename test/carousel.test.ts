@@ -239,10 +239,25 @@ describe("Carousel", () => {
   it("keeps the rotation timer running when a filter is toggled", () => {
     const { c } = make({ mode: "slide", slide_sec: 10, sections: secs(3) });
     c.sync();
+    vi.advanceTimersByTime(9_000);
     c.toggleFilter("PRE");
-    vi.advanceTimersByTime(10_000);
+    expect(vi.getTimerCount()).toBe(1);
+    vi.advanceTimersByTime(1_000);
     expect(c.index).toBe(1);
     expect(c.stateFilter).toBe("PRE");
+  });
+
+  it("controls() marks only the active filter button", () => {
+    const { c } = make({ mode: "slide", sections: secs(3) });
+    const host = document.createElement("div");
+    render(c.controls(), host);
+    const btns = () => [...host.querySelectorAll<HTMLButtonElement>(".filter-btn")];
+    expect(btns().some((b) => b.classList.contains("active"))).toBe(false);
+    c.toggleFilter("IN");
+    render(c.controls(), host);
+    const active = btns().filter((b) => b.classList.contains("active"));
+    expect(active).toHaveLength(1);
+    expect(active[0]?.getAttribute("aria-pressed")).toBe("true");
   });
 
   it("configure clears the filter", () => {
