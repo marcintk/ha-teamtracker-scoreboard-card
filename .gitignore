@@ -20,3 +20,4 @@ node_modules/
 .zprofile
 .zshrc
 .stryker-tmp/
+docs/updates/
