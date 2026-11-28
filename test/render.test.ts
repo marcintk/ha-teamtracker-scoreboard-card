@@ -863,7 +863,7 @@ describe("buildCardTemplate", () => {
       trackedBySection: new Map(),
       options: { colors: {} } as never,
       blink: { rowView: () => undefined } as never,
-      carousel: false,
+      rotatingSections: new Set(),
       visibleSections: [],
       slideControls: nothing,
       haCardStyle: "",
@@ -888,7 +888,7 @@ describe("buildCardTemplate", () => {
         trackedBySection: new Map([[0, Object.keys(states)]]),
         options: { colors: {} } as never,
         blink: { rowView: () => undefined } as never,
-        carousel: false,
+        rotatingSections: new Set(),
         visibleSections: [[0, section]],
         slideControls: nothing,
         haCardStyle: "--x:1",
@@ -910,38 +910,68 @@ describe("buildCardTemplate", () => {
       special_teams: [],
       group: 1,
     };
-    const build = (carousel: boolean, section: SectionConfig) =>
+    const populated: SectionConfig = { name: "NHL", entities: ["sensor.nhl_bos"], limit: 10 };
+    const states: HassStates = { "sensor.nhl_bos": makeState("PRE", baseAttrs) };
+    const build = (
+      rotating: number[],
+      section: SectionConfig,
+      {
+        withGame = true,
+        controls = false,
+        preserved,
+      }: { withGame?: boolean; controls?: boolean; preserved?: number } = {}
+    ) =>
       doc(
         buildCardTemplate({
-          states: {},
-          trackedBySection: new Map([[0, []]]),
+          states: withGame ? states : {},
+          trackedBySection: new Map([
+            [0, []],
+            [1, withGame ? ["sensor.nhl_bos"] : []],
+          ]),
           options: { colors: {} } as never,
           blink: { rowView: () => undefined } as never,
-          carousel,
-          visibleSections: [[0, section]],
-          slideControls: nothing,
+          rotatingSections: new Set(rotating),
+          visibleSections: [
+            [0, { ...section, ...(preserved === undefined ? {} : { preserved }) }],
+            [1, populated],
+          ],
+          slideControls: controls ? html`<span class="ctrl-marker"></span>` : nothing,
           haCardStyle: "",
           versionBadge: nothing,
           debugTableHtml: null,
         })
       );
+    const headerCount = (el: ParentNode) => el.querySelectorAll(".section-header").length;
 
     it("an empty rotating section in carousel mode shows its own header and message", () => {
-      const el = build(true, empty);
-      expect(el.querySelector(".section-header")).not.toBeNull();
+      const el = build([0], empty);
+      expect(headerCount(el)).toBe(2);
       expect(el.querySelectorAll(".empty")).toHaveLength(1);
     });
 
-    it("an empty rotating section outside carousel mode renders nothing of its own", () => {
-      const el = build(false, empty);
-      expect(el.querySelector(".section-header")).toBeNull();
-      expect(el.querySelectorAll(".empty")).toHaveLength(1);
+    it("an empty stacked section is hidden while another section has games", () => {
+      const el = build([], empty);
+      expect(headerCount(el)).toBe(1);
+      expect(el.querySelector(".empty")).toBeNull();
     });
 
-    it("an empty pinned section in carousel mode renders nothing of its own", () => {
-      const el = build(true, { ...empty, group: undefined });
-      expect(el.querySelector(".section-header")).toBeNull();
-      expect(el.querySelectorAll(".empty")).toHaveLength(1);
+    it("an empty section whose group nobody else shares is hidden like any other", () => {
+      const el = build([], { ...empty, group: 3 });
+      expect(headerCount(el)).toBe(1);
+    });
+
+    it("an empty always-visible section that owns the controls keeps its header and spacer without an error message", () => {
+      const el = build([], { ...empty, group: undefined }, { controls: true, preserved: 3 });
+      expect(headerCount(el)).toBe(2);
+      expect(el.querySelector(".ctrl-marker")).not.toBeNull();
+      expect(el.querySelector(".row-spacer")).not.toBeNull();
+      expect(el.querySelector(".empty")).toBeNull();
+    });
+
+    it("explains an empty card on the controls-owner section when no section has games", () => {
+      const el = build([], { ...empty, group: undefined }, { controls: true, withGame: false });
+      expect(el.querySelector(".ctrl-marker")).not.toBeNull();
+      expect(el.querySelector(".empty")?.textContent).toContain("No games found");
     });
   });
 });
@@ -963,7 +993,7 @@ describe("slide controls placement", () => {
         ]),
         options: { colors: {} } as never,
         blink: { rowView: () => undefined } as never,
-        carousel: true,
+        rotatingSections: new Set([1, 2]),
         visibleSections: sections,
         slideControls: html`<span class="ctrl-marker"></span>`,
         haCardStyle: "",

@@ -53,7 +53,7 @@ export class Carousel {
     this._index = 0;
     this._filter = undefined;
     this._showButtons = config?.show_buttons !== false;
-    this._paused = this._showButtons && this._reducedMotion();
+    this._paused = this._reducedMotion();
     this.stop();
   }
 

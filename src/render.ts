@@ -6,7 +6,6 @@ import { FILTER_LABEL } from "./carousel.js";
 import type { RenderOptions } from "./config.js";
 import { sectionBlinkOn } from "./config-match.js";
 import { CSS_VARS } from "./css-vars.js";
-import { isGroupSection } from "./layout.js";
 import { buildRowView, type RowFlags } from "./row-view.js";
 import { selectRows } from "./section-rows.js";
 import { CARD_STYLES } from "./styles.js";
@@ -65,6 +64,8 @@ const spacerStyle = (rows: number): string =>
 export interface SectionFlags extends Partial<Omit<RenderOptions, "colors">> {
   carousel?: boolean;
   stateFilter?: StateFilter;
+  /** explain an empty section instead of hiding it; set when no visible section has a game */
+  emptyMessage?: boolean;
   controls?: TemplateResult | typeof nothing;
   /** per-row blink display; omitted means nothing blinks */
   blink?: Pick<BlinkTracker, "rowView">;
@@ -85,6 +86,7 @@ export function sectionHtml(
     nameFormat = "name",
     liveFirst = false,
     stateFilter,
+    emptyMessage = false,
     blink,
   } = flags;
   const { name } = section;
@@ -125,9 +127,9 @@ export function sectionHtml(
     : nothing;
 
   if (!rows.length)
-    return carousel || controls !== nothing || stateFilter
+    return carousel || stateFilter || emptyMessage
       ? emptyHtml()
-      : missingRows
+      : missingRows || controls !== nothing
         ? html`${header}${spacer}`
         : nothing;
   return html`${header}${rows}${spacer}`;
@@ -142,7 +144,7 @@ export interface CardTemplateInput {
   trackedBySection: ReadonlyMap<number, string[]>;
   options: RenderOptions;
   blink: Pick<BlinkTracker, "rowView">;
-  carousel: boolean;
+  rotatingSections: ReadonlySet<number>;
   visibleSections: Array<[number, SectionConfig]>;
   slideControls: TemplateResult | typeof nothing;
   stateFilter?: StateFilter;
@@ -158,6 +160,13 @@ export interface CardTemplateInput {
  *  object in, a `TemplateResult` out. */
 export function buildCardTemplate(input: CardTemplateInput): TemplateResult {
   const controlsOwner = input.visibleSections[0]?.[0];
+  const anyRows = input.visibleSections.some(
+    ([i, section]) =>
+      selectRows(section, input.states, input.trackedBySection.get(i) as string[], {
+        liveFirst: input.options.liveFirst,
+        stateFilter: input.stateFilter,
+      }).length > 0
+  );
   const sectionTemplates = input.visibleSections.map(([i, section]) =>
     sectionHtml(
       section,
@@ -166,10 +175,11 @@ export function buildCardTemplate(input: CardTemplateInput): TemplateResult {
       input.options.colors,
       {
         ...input.options,
-        carousel: input.carousel && isGroupSection(section),
+        carousel: input.rotatingSections.has(i),
         controls: i === controlsOwner ? input.slideControls : nothing,
         blink: input.blink,
         stateFilter: input.stateFilter,
+        emptyMessage: !anyRows,
       }
     )
   );
