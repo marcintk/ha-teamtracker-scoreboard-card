@@ -43,5 +43,9 @@
   "prettier": {
     "proseWrap": "always",
     "printWidth": 100
+  },
+  "overrides": {
+    "minimatch": "^11.0.9",
+    "qs": "^6.17.1"
   }
 }
