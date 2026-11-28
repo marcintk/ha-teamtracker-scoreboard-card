@@ -32,24 +32,7 @@ jobs:
 
       - name: Validate tag is strictly greater than previous release
         if: steps.prerelease.outputs.is_prerelease == 'false'
-        run: |
-          CURR="${GITHUB_REF_NAME#v}"
-          PREV=$(git tag --sort=-version:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | grep -v "^${GITHUB_REF_NAME}$" | head -1 || true)
-          if [ -z "$PREV" ]; then
-            echo "No previous release tag found — first release, proceeding."
-            exit 0
-          fi
-          PREV="${PREV#v}"
-          if [ "$PREV" = "$CURR" ]; then
-            echo "Error: v$CURR already exists as a release tag."
-            exit 1
-          fi
-          LOWER=$(printf '%s\n%s\n' "$PREV" "$CURR" | sort -V | head -1)
-          if [ "$LOWER" != "$PREV" ]; then
-            echo "Error: v$CURR is not greater than previous release v$PREV"
-            exit 1
-          fi
-          echo "Tag v$CURR is valid (previous release: v$PREV)"
+        run: node scripts/release/validate-tag.mjs "${GITHUB_REF_NAME}"
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
