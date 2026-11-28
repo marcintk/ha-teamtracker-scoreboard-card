@@ -15,11 +15,13 @@ import {
 } from "./layout.js";
 import { RefreshScheduler } from "./refresh-scheduler.js";
 import { buildCardTemplate } from "./render.js";
+import { StateFilterControl } from "./state-filter.js";
 import type { CardConfig, HomeAssistant, LayoutConfig } from "./types.js";
 
 export class SportScoreboardCard extends HTMLElement {
   readonly _root: ShadowRoot;
   _carousel: Carousel;
+  _stateFilter: StateFilterControl;
   _debug: DebugMetrics;
   _blink: BlinkTracker;
   _scheduler: RefreshScheduler;
@@ -28,6 +30,9 @@ export class SportScoreboardCard extends HTMLElement {
     super();
     this._root = this.attachShadow({ mode: "open" });
     this._carousel = new Carousel(() => {
+      if (this._hass && this._config) this._render();
+    });
+    this._stateFilter = new StateFilterControl(() => {
       if (this._hass && this._config) this._render();
     });
     this._debug = new DebugMetrics();
@@ -57,6 +62,7 @@ export class SportScoreboardCard extends HTMLElement {
   setConfig(config: CardConfig): void {
     this._blink.clear();
     this._carousel.configure(config);
+    this._stateFilter.reset();
     this._scheduler.configure(config);
   }
 
@@ -85,7 +91,7 @@ export class SportScoreboardCard extends HTMLElement {
 
   _render(): void {
     try {
-      const { sections, debug, show_version } = this._config as CardConfig;
+      const { sections, debug, show_version, show_buttons } = this._config as CardConfig;
       const options = resolveRenderOptions(this._config);
       const layout = this._layout();
       const states = (this._hass as HomeAssistant).states;
@@ -122,6 +128,13 @@ export class SportScoreboardCard extends HTMLElement {
         ? html`<span id="sc-version" class="sc-version">v${__CARD_VERSION__}</span>`
         : nothing;
 
+      const slideControls =
+        show_buttons === false
+          ? nothing
+          : html`<span class="header-ctrls"
+              >${this._stateFilter.buttons()}${this._carousel.slideControls()}</span
+            >`;
+
       const template = buildCardTemplate({
         states,
         // set by refreshTracked above
@@ -130,8 +143,8 @@ export class SportScoreboardCard extends HTMLElement {
         blink: this._blink,
         rotatingSections: new Set(rotatingGroups(sections).flat()),
         visibleSections,
-        slideControls: this._carousel.controls(),
-        stateFilter: this._carousel.stateFilter,
+        slideControls,
+        stateFilter: this._stateFilter.value,
         haCardStyle,
         versionBadge,
         debugTableHtml: debug ? this._debug.tableHtml() : null,
