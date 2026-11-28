@@ -43,7 +43,15 @@ exports[`CARD_STYLES > matches snapshot 1`] = `
     white-space: nowrap;
     pointer-events: none;
   }
-  .slide-ctrls { display: inline-flex; align-items: center; gap: 0; flex: none; }
+  .header-ctrls {
+    --sc-btn-radius: calc(6px * var(--ttsc-font-scale, 1));
+    display: inline-flex;
+    align-items: center;
+    gap: 0;
+    flex: none;
+  }
+  .filter-ctrls + .slide-ctrls { margin-left: -1px; }
+  .filter-ctrls, .slide-ctrls { display: inline-flex; align-items: center; gap: 0; flex: none; }
   /* grouped-pill treatment mirroring ha-planetary-solar-system-card's .nav
      buttons: translucent fill, 1px divider border, shared edges collapsed via
      a -1px margin (not flex gap, which forces every button's fractional
@@ -75,8 +83,6 @@ exports[`CARD_STYLES > matches snapshot 1`] = `
     justify-content: center;
   }
   .slide-btn + .slide-btn { margin-left: -1px; }
-  .slide-btn:first-child { border-radius: 6px 0 0 6px; }
-  .slide-btn:last-child { border-radius: 0 6px 6px 0; }
   /* the stop / resume icons are drawn as CSS shapes, not font glyphs: square
      and triangle glyphs both position off the text baseline and how far off
      depends on the font, so a glyph never sits reliably centred. A pseudo-
@@ -116,6 +122,66 @@ exports[`CARD_STYLES > matches snapshot 1`] = `
     color: orange;
     border-color: color-mix(in srgb, currentColor 35%, transparent);
   }
+
+  .filter-btn {
+    position: relative;
+    box-sizing: border-box;
+    cursor: pointer;
+    color: #888;
+    vertical-align: middle;
+    background: color-mix(in srgb, currentColor 15%, transparent);
+    border: 1px solid var(--divider-color, color-mix(in srgb, currentColor 25%, transparent));
+    border-radius: 0;
+    font: inherit;
+    line-height: 1;
+    padding: 0;
+    min-width: calc(20px * var(--ttsc-font-scale, 1));
+    height: calc(18px * var(--ttsc-font-scale, 1));
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  /* live / pre / post symbols are CSS shapes, not glyphs, for the same reason as
+     the slide buttons: a flex-centred pseudo-element sits dead centre, while a
+     glyph rides the font metrics. Even-sized boxes so the browser rounds both
+     axes equally. */
+  .filter-btn::before { content: ""; }
+  .filter-btn.live::before,
+  .filter-btn.pre::before {
+    box-sizing: border-box;
+    width: calc(8px * var(--ttsc-font-scale, 1));
+    height: calc(8px * var(--ttsc-font-scale, 1));
+    border-radius: 50%;
+  }
+  .filter-btn.live::before { background: currentColor; }
+  .filter-btn.pre::before { border: 2px solid currentColor; background: transparent; }
+  /* check mark: a two-border corner rotated 45°; the offset moves its visual
+     centre (not its box centre) to the middle of the button */
+  .filter-btn.post::before {
+    width: calc(4px * var(--ttsc-font-scale, 1));
+    height: calc(8px * var(--ttsc-font-scale, 1));
+    border: solid currentColor;
+    border-width: 0 2px 2px 0;
+    transform: translateY(-1px) rotate(45deg);
+  }
+  .filter-btn.special::before {
+    width: calc(10px * var(--ttsc-font-scale, 1));
+    height: calc(10px * var(--ttsc-font-scale, 1));
+    background: currentColor;
+    clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+  }
+  .filter-btn + .filter-btn { margin-left: -1px; }
+  .header-ctrls > :first-child > :first-child {
+    border-top-left-radius: var(--sc-btn-radius);
+    border-bottom-left-radius: var(--sc-btn-radius);
+  }
+  .header-ctrls > :last-child > :last-child {
+    border-top-right-radius: var(--sc-btn-radius);
+    border-bottom-right-radius: var(--sc-btn-radius);
+  }
+  .filter-btn:hover { color: #ccc; z-index: 1; }
+  .filter-btn:focus-visible { outline: 1px solid #2196F3; outline-offset: 1px; z-index: 1; }
+  .filter-btn.active { color: #2196F3; border-color: #2196F3; z-index: 1; }
 
   .game-row {
     display: flex;

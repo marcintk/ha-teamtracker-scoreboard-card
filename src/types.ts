@@ -1,5 +1,7 @@
 export type GameState = "PRE" | "IN" | "POST" | "BYE";
 
+export type StateFilter = Exclude<GameState, "BYE"> | "SPECIAL";
+
 // Per-game score-blink timestamps, keyed by each side's own team_abbr (falling back to
 // the literal "team"/"opponent" when a sensor has no team_abbr) rather than by whichever
 // sensor currently wins game-key.ts's identity resolution — a game's two sibling sensors
@@ -56,10 +58,10 @@ export interface SectionConfig {
   /** explicit entity id list; when set, takes precedence over `prefix` */
   entities?: string[];
   limit?: number;
-  /** `mode: slide` only: keep this section always visible while the others rotate */
-  pinned?: boolean;
+  /** sections sharing a `group` number take turns in one spot, one at a time; no `group` = always visible */
+  group?: number;
   /** always reserve vertical space for at least this many rows, even with fewer games (default none) */
-  min_rows?: number;
+  preserved?: number;
   special_teams?: string[];
   /** blink the previous score once before revealing a new one; on unless literally `false` */
   score_blink?: boolean;
@@ -120,10 +122,10 @@ export interface CardConfig {
   /** throttle delay (seconds) before rendering after an event (default 5; `0` = render at once) */
   lazy_refresh?: number;
   fixed_refresh?: number;
-  /** `stack` (default) shows every section; `slide` rotates one at a time (needs ≥2 sections) */
-  mode?: "stack" | "slide";
-  /** seconds per section while `mode: slide` (default 45; ≤0 falls back to 45) */
+  /** seconds per turn while a `section.group` number is shared by two or more sections (default 45; ≤0 falls back to 45) */
   slide_sec?: number;
+  /** show the filter and slide-control buttons in the first visible section header (default true; `false` hides them all and rotation runs unpaused) */
+  show_buttons?: boolean;
   /** characters shown in the TV-network badge before the `>` overflow marker (default 4; `0` hides the badge) */
   tv_badge?: number;
   /** team-name attribute shown on both sides: `name` (default), `long_name` or `abbr`; falls back to `name` when empty */

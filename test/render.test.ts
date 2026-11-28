@@ -516,11 +516,11 @@ describe("sectionHtml", () => {
     expect(el.querySelector(".empty")?.textContent).toContain("No games found");
   });
 
-  describe("min_rows", () => {
+  describe("preserved", () => {
     const states = { "sensor.nba_lal": makeState("PRE", baseAttrs) };
 
-    it("adds a spacer for the rows missing below min_rows", () => {
-      const el = doc(sectionHtml({ ...section, min_rows: 4 }, states, Object.keys(states)));
+    it("adds a spacer for the rows missing below preserved", () => {
+      const el = doc(sectionHtml({ ...section, preserved: 4 }, states, Object.keys(states)));
       expect(el.querySelectorAll(".game-row")).toHaveLength(1);
       const style = el.querySelector<HTMLElement>(".row-spacer")?.getAttribute("style");
       expect(style).toContain("calc(3 *");
@@ -528,23 +528,23 @@ describe("sectionHtml", () => {
       expect(style).toContain("--ttsc-row-padding, 5px");
     });
 
-    it("adds no spacer when the games already fill min_rows", () => {
-      const el = doc(sectionHtml({ ...section, min_rows: 1 }, states, Object.keys(states)));
+    it("adds no spacer when the games already fill preserved", () => {
+      const el = doc(sectionHtml({ ...section, preserved: 1 }, states, Object.keys(states)));
       expect(el.querySelector(".row-spacer")).toBeNull();
     });
 
-    it("adds no spacer when min_rows is unset", () => {
+    it("adds no spacer when preserved is unset", () => {
       const el = doc(sectionHtml(section, states, Object.keys(states)));
       expect(el.querySelector(".row-spacer")).toBeNull();
     });
 
     it("keeps the header and reserves every row for an empty stacked section", () => {
-      const el = doc(sectionHtml({ ...section, min_rows: 3 }, {}, []));
+      const el = doc(sectionHtml({ ...section, preserved: 3 }, {}, []));
       expect(el.querySelector(".section-header")).not.toBeNull();
       expect(el.querySelector(".row-spacer")?.getAttribute("style")).toContain("calc(3 *");
     });
 
-    it("still renders nothing for an empty stacked section without min_rows", () => {
+    it("still renders nothing for an empty stacked section without preserved", () => {
       expect(doc(sectionHtml(section, {}, [])).innerHTML.trim()).not.toContain("section-header");
     });
   });
@@ -863,7 +863,7 @@ describe("buildCardTemplate", () => {
       trackedBySection: new Map(),
       options: { colors: {} } as never,
       blink: { rowView: () => undefined } as never,
-      carousel: false,
+      rotatingSections: new Set(),
       visibleSections: [],
       slideControls: nothing,
       haCardStyle: "",
@@ -888,7 +888,7 @@ describe("buildCardTemplate", () => {
         trackedBySection: new Map([[0, Object.keys(states)]]),
         options: { colors: {} } as never,
         blink: { rowView: () => undefined } as never,
-        carousel: false,
+        rotatingSections: new Set(),
         visibleSections: [[0, section]],
         slideControls: nothing,
         haCardStyle: "--x:1",
@@ -908,40 +908,105 @@ describe("buildCardTemplate", () => {
       prefix: "sensor.nba_",
       limit: 10,
       special_teams: [],
+      group: 1,
     };
-    const build = (carousel: boolean, section: SectionConfig) =>
+    const populated: SectionConfig = { name: "NHL", entities: ["sensor.nhl_bos"], limit: 10 };
+    const states: HassStates = { "sensor.nhl_bos": makeState("PRE", baseAttrs) };
+    const build = (
+      rotating: number[],
+      section: SectionConfig,
+      {
+        withGame = true,
+        controls = false,
+        preserved,
+      }: { withGame?: boolean; controls?: boolean; preserved?: number } = {}
+    ) =>
       doc(
         buildCardTemplate({
-          states: {},
-          trackedBySection: new Map([[0, []]]),
+          states: withGame ? states : {},
+          trackedBySection: new Map([
+            [0, []],
+            [1, withGame ? ["sensor.nhl_bos"] : []],
+          ]),
           options: { colors: {} } as never,
           blink: { rowView: () => undefined } as never,
-          carousel,
-          visibleSections: [[0, section]],
-          slideControls: nothing,
+          rotatingSections: new Set(rotating),
+          visibleSections: [
+            [0, { ...section, ...(preserved === undefined ? {} : { preserved }) }],
+            [1, populated],
+          ],
+          slideControls: controls ? html`<span class="ctrl-marker"></span>` : nothing,
           haCardStyle: "",
           versionBadge: nothing,
           debugTableHtml: null,
         })
       );
+    const headerCount = (el: ParentNode) => el.querySelectorAll(".section-header").length;
 
     it("an empty rotating section in carousel mode shows its own header and message", () => {
-      const el = build(true, empty);
-      expect(el.querySelector(".section-header")).not.toBeNull();
+      const el = build([0], empty);
+      expect(headerCount(el)).toBe(2);
       expect(el.querySelectorAll(".empty")).toHaveLength(1);
     });
 
-    it("an empty rotating section outside carousel mode renders nothing of its own", () => {
-      const el = build(false, empty);
-      expect(el.querySelector(".section-header")).toBeNull();
-      expect(el.querySelectorAll(".empty")).toHaveLength(1);
+    it("an empty stacked section is hidden while another section has games", () => {
+      const el = build([], empty);
+      expect(headerCount(el)).toBe(1);
+      expect(el.querySelector(".empty")).toBeNull();
     });
 
-    it("an empty pinned section in carousel mode renders nothing of its own", () => {
-      const el = build(true, { ...empty, pinned: true });
-      expect(el.querySelector(".section-header")).toBeNull();
-      expect(el.querySelectorAll(".empty")).toHaveLength(1);
+    it("an empty section whose group nobody else shares is hidden like any other", () => {
+      const el = build([], { ...empty, group: 3 });
+      expect(headerCount(el)).toBe(1);
     });
+
+    it("an empty always-visible section that owns the controls keeps its header and spacer without an error message", () => {
+      const el = build([], { ...empty, group: undefined }, { controls: true, preserved: 3 });
+      expect(headerCount(el)).toBe(2);
+      expect(el.querySelector(".ctrl-marker")).not.toBeNull();
+      expect(el.querySelector(".row-spacer")).not.toBeNull();
+      expect(el.querySelector(".empty")).toBeNull();
+    });
+
+    it("explains an empty card on the controls-owner section when no section has games", () => {
+      const el = build([], { ...empty, group: undefined }, { controls: true, withGame: false });
+      expect(el.querySelector(".ctrl-marker")).not.toBeNull();
+      expect(el.querySelector(".empty")?.textContent).toContain("No games found");
+    });
+  });
+});
+
+describe("slide controls placement", () => {
+  it("renders the controls once, in the first visible section", () => {
+    const sections: Array<[number, SectionConfig]> = [
+      [0, { name: "Pinned", preserved: 1 }],
+      [1, { name: "A", group: 1 }],
+      [2, { name: "B", group: 1 }],
+    ];
+    const el = doc(
+      buildCardTemplate({
+        states: {},
+        trackedBySection: new Map([
+          [0, []],
+          [1, []],
+          [2, []],
+        ]),
+        options: { colors: {} } as never,
+        blink: { rowView: () => undefined } as never,
+        rotatingSections: new Set([1, 2]),
+        visibleSections: sections,
+        slideControls: html`<span class="ctrl-marker"></span>`,
+        haCardStyle: "",
+        versionBadge: nothing,
+        debugTableHtml: null,
+      })
+    );
+    const headers = Array.from(el.querySelectorAll(".section-header"));
+    expect(headers.map((h) => h.querySelector(".ctrl-marker") !== null)).toEqual([
+      true,
+      false,
+      false,
+    ]);
   });
 });
 

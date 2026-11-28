@@ -226,14 +226,14 @@
       const card = document.createElement("ha-teamtracker-scoreboard-card");
       card.id = "demo-card";
       card.setConfig({
-        mode: "stack", // every section visible at once
+        slide_sec: 4, // NHL and Premier League take turns every 4s once resumed
         lazy_refresh: 0, // render immediately — no debounce to fight in the recorder
         // four games per section keeps the stacked card compact; each has a mix of
         // live / final / upcoming so updates have something to change
         sections: [
           { name: "NBA", entities: ["sensor.nba_bos", "sensor.nba_den", "sensor.nba_nyk", "sensor.nba_gs"], special_teams: ["bos"] },
-          { name: "NHL", entities: ["sensor.nhl_col", "sensor.nhl_tb", "sensor.nhl_nyr", "sensor.nhl_bos"], special_teams: ["col"] },
-          { name: "Premier League", entities: ["sensor.epl_liv", "sensor.epl_mci", "sensor.epl_tot", "sensor.epl_avl"], special_teams: ["liv"] },
+          { name: "NHL", group: 1, entities: ["sensor.nhl_col", "sensor.nhl_tb", "sensor.nhl_nyr", "sensor.nhl_bos"], special_teams: ["col"] },
+          { name: "Premier League", group: 1, entities: ["sensor.epl_liv", "sensor.epl_mci", "sensor.epl_tot", "sensor.epl_avl"], special_teams: ["liv"] },
         ],
       });
       document.getElementById("wrap").appendChild(card);
