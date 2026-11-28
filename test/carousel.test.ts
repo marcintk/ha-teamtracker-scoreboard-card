@@ -120,16 +120,15 @@ describe("Carousel", () => {
     expect(c.index).toBe(0);
   });
 
-  it("controls() has filter buttons but no slide controls when inactive, and both when active", () => {
+  it("slideControls() renders nothing when inactive, and prev/toggle/next when active", () => {
     const off = make({ sections: secs(1) });
     const host = document.createElement("div");
-    render(off.c.controls(), host);
+    render(off.c.slideControls(), host);
     expect(host.querySelector(".slide-btn")).toBeNull();
     expect(host.querySelector(".slide-ctrls")).toBeNull();
-    expect(host.querySelectorAll(".filter-btn")).toHaveLength(4);
 
     const { c, onChange } = make({ sections: secs(3) });
-    render(c.controls(), host);
+    render(c.slideControls(), host);
     const btns = host.querySelectorAll<HTMLButtonElement>(".slide-btn");
     expect(btns).toHaveLength(3);
     btns[2]?.click();
@@ -139,14 +138,14 @@ describe("Carousel", () => {
     btns[1]?.click();
     expect(c.paused).toBe(false);
     expect(onChange).toHaveBeenCalledTimes(3);
-    render(c.controls(), host);
+    render(c.slideControls(), host);
     expect(host.querySelector(".slide-ctrls")?.classList.contains("paused")).toBe(false);
   });
 
-  it("show_buttons: false renders no controls and still honours reduced motion", () => {
+  it("show_buttons: false renders no slide controls and still honours reduced motion", () => {
     const { c } = make({ sections: secs(3), show_buttons: false }, true);
     const host = document.createElement("div");
-    render(c.controls(), host);
+    render(c.slideControls(), host);
     expect(host.querySelector("button")).toBeNull();
     expect(c.paused).toBe(true);
   });
@@ -154,7 +153,7 @@ describe("Carousel", () => {
   it("controls() renders the paused state with a resume button", () => {
     const { c } = make({ sections: secs(3) }, true);
     const host = document.createElement("div");
-    render(c.controls(), host);
+    render(c.slideControls(), host);
     expect(host.querySelector(".slide-ctrls")?.classList.contains("paused")).toBe(true);
     expect(host.querySelector(".toggle.paused")?.getAttribute("aria-label")).toBe(
       "Resume rotation"
@@ -243,55 +242,11 @@ describe("Carousel", () => {
   it("controls() buttons carry nav prev/next classes", () => {
     const { c } = make({ sections: secs(3) });
     const host = document.createElement("div");
-    render(c.controls(), host);
+    render(c.slideControls(), host);
     const btns = host.querySelectorAll(".slide-btn");
     expect(btns[0]?.classList.contains("nav")).toBe(true);
     expect(btns[0]?.classList.contains("prev")).toBe(true);
     expect(btns[2]?.classList.contains("nav")).toBe(true);
     expect(btns[2]?.classList.contains("next")).toBe(true);
-  });
-
-  it("toggleFilter sets, switches and clears stateFilter, notifies, and does not pause", () => {
-    const { c, onChange } = make({ sections: secs(3) });
-    expect(c.stateFilter).toBeUndefined();
-    c.toggleFilter("IN");
-    expect(c.stateFilter).toBe("IN");
-    c.toggleFilter("POST");
-    expect(c.stateFilter).toBe("POST");
-    c.toggleFilter("POST");
-    expect(c.stateFilter).toBeUndefined();
-    expect(onChange).toHaveBeenCalledTimes(3);
-    expect(c.paused).toBe(false);
-  });
-
-  it("keeps the rotation timer running when a filter is toggled", () => {
-    const { c } = make({ slide_sec: 10, sections: secs(3) });
-    c.sync();
-    vi.advanceTimersByTime(9_000);
-    c.toggleFilter("PRE");
-    expect(vi.getTimerCount()).toBe(1);
-    vi.advanceTimersByTime(1_000);
-    expect(c.index).toBe(1);
-    expect(c.stateFilter).toBe("PRE");
-  });
-
-  it("controls() marks only the active filter button", () => {
-    const { c } = make({ sections: secs(3) });
-    const host = document.createElement("div");
-    render(c.controls(), host);
-    const btns = () => [...host.querySelectorAll<HTMLButtonElement>(".filter-btn")];
-    expect(btns().some((b) => b.classList.contains("active"))).toBe(false);
-    c.toggleFilter("IN");
-    render(c.controls(), host);
-    const active = btns().filter((b) => b.classList.contains("active"));
-    expect(active).toHaveLength(1);
-    expect(active[0]?.getAttribute("aria-pressed")).toBe("true");
-  });
-
-  it("configure clears the filter", () => {
-    const { c } = make({ sections: secs(3) });
-    c.toggleFilter("IN");
-    c.configure({ sections: secs(3) });
-    expect(c.stateFilter).toBeUndefined();
   });
 });

@@ -1,7 +1,7 @@
 import { html, nothing, type TemplateResult } from "lit";
 import { rotationLength } from "./layout.js";
 import { CancelableTimer } from "./timer.js";
-import type { CardConfig, StateFilter } from "./types.js";
+import type { CardConfig } from "./types.js";
 import { DEFAULT_SLIDE_SEC } from "./utils.js";
 
 export function prefersReducedMotion(): boolean {
@@ -19,17 +19,6 @@ function slideBtn(label: string, onClick: () => void, extra: string): TemplateRe
   ></button>`;
 }
 
-export const FILTER_LABEL: Record<StateFilter, string> = {
-  PRE: "Pre",
-  IN: "Live",
-  POST: "Post",
-  SPECIAL: "Special",
-};
-
-const FILTERS = (Object.keys(FILTER_LABEL) as StateFilter[]).map(
-  (f) => [f, FILTER_LABEL[f]] as const
-);
-
 /** slide rotation state + timer; holds no hass/config, the card re-renders via `onChange`. */
 export class Carousel {
   private _timer = new CancelableTimer();
@@ -37,7 +26,6 @@ export class Carousel {
   private _paused = false;
   private _count = 0;
   private _sec = DEFAULT_SLIDE_SEC;
-  private _filter: StateFilter | undefined;
   private _showButtons = true;
 
   constructor(
@@ -51,7 +39,6 @@ export class Carousel {
     // a missing / non-positive value falls back to 45
     this._sec = typeof s === "number" && s > 0 ? s : DEFAULT_SLIDE_SEC;
     this._index = 0;
-    this._filter = undefined;
     this._showButtons = config?.show_buttons !== false;
     this._paused = this._reducedMotion();
     this.stop();
@@ -64,10 +51,6 @@ export class Carousel {
 
   get index(): number {
     return this._index;
-  }
-
-  get stateFilter(): StateFilter | undefined {
-    return this._filter;
   }
 
   get paused(): boolean {
@@ -105,36 +88,15 @@ export class Carousel {
     this._onChange();
   }
 
-  toggleFilter(filter: StateFilter): void {
-    this._filter = this._filter === filter ? undefined : filter;
-    this._onChange();
-  }
-
-  controls(): TemplateResult | typeof nothing {
-    if (!this._showButtons) return nothing;
+  slideControls(): TemplateResult | typeof nothing {
+    if (!this._showButtons || !this.active) return nothing;
     const p = this._paused;
-    const slideCtrls = this.active
-      ? html`<span class="slide-ctrls${p ? " paused" : ""}"
-          >${slideBtn("Previous section", () => this.step(-1), "nav prev")}${slideBtn(
-            p ? "Resume rotation" : "Stop rotation",
-            () => this.toggle(),
-            p ? "toggle paused" : "toggle"
-          )}${slideBtn("Next section", () => this.step(1), "nav next")}</span
-        >`
-      : nothing;
-    return html`<span class="header-ctrls"
-      ><span class="filter-ctrls"
-        >${FILTERS.map(([f, label]) => {
-          const on = this._filter === f;
-          return html`<button
-            class="filter-btn ${label.toLowerCase()}${on ? " active" : ""}"
-            title=${label}
-            aria-label=${label}
-            aria-pressed=${on ? "true" : "false"}
-            @click=${() => this.toggleFilter(f)}
-          ></button>`;
-        })}</span
-      >${slideCtrls}</span
+    return html`<span class="slide-ctrls${p ? " paused" : ""}"
+      >${slideBtn("Previous section", () => this.step(-1), "nav prev")}${slideBtn(
+        p ? "Resume rotation" : "Stop rotation",
+        () => this.toggle(),
+        p ? "toggle paused" : "toggle"
+      )}${slideBtn("Next section", () => this.step(1), "nav next")}</span
     >`;
   }
 }

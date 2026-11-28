@@ -56,6 +56,21 @@ describe("SportScoreboardCard slide mode", () => {
       expect(headerTexts(card)).toEqual(["Pinned", "Two"]);
     });
 
+    it("show_buttons: false hides the header controls", () => {
+      const card = makeCard();
+      card._config = { sections: [nbaSection], show_buttons: false } as SlideConfig;
+      card.hass = makeHass({ "sensor.nba_lal": makeState("PRE", baseAttrs) });
+      expect(card.shadowRoot?.querySelector(".header-ctrls")).toBeNull();
+    });
+
+    it("toggling a state filter before hass arrives does not render", () => {
+      const card = makeCard();
+      card._config = { sections: [nbaSection] } as SlideConfig;
+      const spy = vi.spyOn(card, "_render");
+      card._stateFilter.toggle("IN");
+      expect(spy).not.toHaveBeenCalled();
+    });
+
     it("does not rotate when a group has a single section", () => {
       const card = makeCard();
       card._config = {
