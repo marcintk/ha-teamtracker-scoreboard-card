@@ -10,6 +10,7 @@ import {
   buildHaCardStyle,
   cardRows,
   resolveVisibleSections,
+  rotatingGroups,
   rowGeometryPx,
 } from "./layout.js";
 import { RefreshScheduler } from "./refresh-scheduler.js";
@@ -127,9 +128,10 @@ export class SportScoreboardCard extends HTMLElement {
         trackedBySection: this._scheduler.trackedBySection as Map<number, string[]>,
         options,
         blink: this._blink,
-        carousel,
+        rotatingSections: new Set(rotatingGroups(sections).flat()),
         visibleSections,
         slideControls: this._carousel.controls(),
+        stateFilter: this._carousel.stateFilter,
         haCardStyle,
         versionBadge,
         debugTableHtml: debug ? this._debug.tableHtml() : null,
