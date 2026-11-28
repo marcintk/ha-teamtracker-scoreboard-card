@@ -11,6 +11,7 @@ mise run setup         # npm install + enable git hooks, once per clone
 mise run build         # bundle src/ → dist/card.js
 mise run build-prod    # minified build (VERSION env var stamps the bundle)
 mise run dev           # rollup watch mode
+mise run demo          # regenerate docs/demo.gif (builds first; needs ffmpeg + playwright chromium)
 
 # read-only checks
 mise run test          # run tests
@@ -24,7 +25,10 @@ mise run fix           # biome lint + format (src/ and test/)
 mise run format-md     # prettier for markdown files
 ```
 
-Each mise task wraps the matching `npm run` script; `mise tasks ls` lists them.
+Each mise task wraps the matching `npm run` script; `mise tasks ls` lists them. CI and releases call
+mise only: the build-and-test workflow runs `mise run ci` (build, lint, coverage), the release
+workflow runs `release-validate-tag`, `release`, `release-sign` and `release-provenance`.
+Dependencies install through `.github/actions/socket-firewall`.
 
 Git hooks (`.githooks/`, enabled by `mise run setup`): `pre-commit` refuses commits on `main` and
 runs `lint` when `src`, `test`, `*.md` or `package.json` is staged; `pre-push` runs `check`. Neither

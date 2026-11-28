@@ -2,9 +2,6 @@
   "name": "ha-teamtracker-scoreboard-card",
   "version": "1.4.0",
   "type": "module",
-  "engines": {
-    "node": "24.x"
-  },
   "scripts": {
     "prepare": "git config core.hooksPath .githooks 2>/dev/null || true",
     "build": "rollup -c",
@@ -40,12 +37,15 @@
   "dependencies": {
     "lit": "^3.3.3"
   },
+  "overrides": {
+    "minimatch": "^11.0.9",
+    "qs": "^6.17.1"
+  },
   "prettier": {
     "proseWrap": "always",
     "printWidth": 100
   },
-  "overrides": {
-    "minimatch": "^11.0.9",
-    "qs": "^6.17.1"
+  "engines": {
+    "node": "24.x"
   }
 }
