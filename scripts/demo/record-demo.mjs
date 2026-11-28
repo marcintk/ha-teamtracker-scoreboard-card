@@ -53,6 +53,9 @@ function serveRoot() {
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+const startedAt = Date.now();
+const log = (msg) => console.log(`[${((Date.now() - startedAt) / 1000).toFixed(1)}s] ${msg}`);
+
 const FRAME_MS = 1000 / FPS;
 
 function makeDriver(page, framesDir, clip) {
@@ -62,6 +65,7 @@ function makeDriver(page, framesDir, clip) {
   // pace to the target FPS so wall-clock advances with the frame count — the slide
   // swap is a hard cut, so the rotation timer needs real time to pass to fire on camera
   const hold = async (n) => {
+    log(`hold ${n} frames (frame ${frame})`);
     for (let i = 0; i < n; i++) {
       const t = Date.now();
       await shoot();
@@ -69,34 +73,36 @@ function makeDriver(page, framesDir, clip) {
     }
   };
   // click a control inside the card's shadow root by CSS selector
-  const click = (sel) =>
-    page.evaluate(
+  const click = (sel) => {
+    log(`click ${sel}`);
+    return page.evaluate(
       (s) => document.getElementById("demo-card").shadowRoot.querySelector(s)?.click(),
       sel
     );
+  };
   return { hold, click, frameCount: () => frame };
 }
 
 async function runScenario(page, d) {
-  const set = (id, patch, state) => page.evaluate(([i, p, st]) => window.__set(i, p, st), [id, patch, state]);
-  await d.hold(20); // rest on the full stack of three sections
+  const set = (id, patch, state) => (log(`set ${id} ${JSON.stringify(patch)} ${state ?? ""}`), page.evaluate(([i, p, st]) => window.__set(i, p, st), [id, patch, state]));
+  await d.hold(20); // rest on NBA (always shown) above NHL (first of the NHL / Premier League group)
 
   // .score-fresh blink is disabled under prefers-reduced-motion — enable it for the updates
   await page.emulateMedia({ reducedMotion: "no-preference" });
 
-  // goals land in different sections, one after another
+  // goals land in the two visible sections, one after another
   await set("sensor.nba_bos", { team_score: 91, clock: "Q3 3:50" });
   await d.hold(24);
   await set("sensor.nhl_col", { team_score: 4, clock: "2nd 5:12" });
   await d.hold(24);
+
+  // step the group by hand: Premier League takes NHL's place, NBA stays
+  await d.click(".slide-btn.nav.next");
+  await d.hold(16);
   await set("sensor.epl_liv", { opponent_score: 2, clock: "71'" });
   await d.hold(24);
 
-  // lead change: the trailing side scores
-  await set("sensor.nhl_tb", { team_score: 2, clock: "1st 14:20" });
-  await d.hold(24);
-
-  // an upcoming game tips off (PRE → IN), then scores
+  // an upcoming NBA game tips off (PRE → IN), then scores
   await set("sensor.nba_nyk", { team_score: 0, opponent_score: 0, clock: "Q1 12:00", kickoff_in: undefined }, "IN");
   await d.hold(20);
   await set("sensor.nba_nyk", { team_score: 3, clock: "Q1 11:21" });
@@ -104,7 +110,17 @@ async function runScenario(page, d) {
 
   // a live game ends (IN → POST): winner marked, clock shows Final
   await set("sensor.epl_liv", { opponent_score: 2, team_score: 3, clock: "FT", team_winner: true }, "POST");
-  await d.hold(30);
+  await d.hold(24);
+
+  // the Live filter narrows every visible section to live games; click again to clear
+  await d.click(".filter-btn.live");
+  await d.hold(24);
+  await d.click(".filter-btn.live");
+  await d.hold(16);
+
+  // resume auto-rotation: after slide_sec the group swaps back to NHL
+  await d.click(".slide-btn.toggle");
+  await d.hold(55);
 
   await d.hold(12); // resting frames before the loop point
 }
@@ -142,13 +158,14 @@ async function main() {
       console.warn(`ignoring unparseable HTTPS_PROXY: ${proxyUrl}`);
     }
   }
+  log(`launching chromium${proxy ? " via proxy" : ""}`);
   const browser = await chromium.launch(proxy ? { proxy } : undefined);
   const context = await browser.newContext({
     viewport: { width: VIEW_WIDTH, height: 1000 },
     deviceScaleFactor: 2,
     // record with prefers-reduced-motion: the card starts the slide rotation
     // paused, so the shoot deterministically opens on the first section and the
-    // demo shows the manual ‹/› controls before the final toggle resumes auto-advance
+    // demo shows the manual ‹ control before the final toggle resumes auto-advance
     reducedMotion: "reduce",
     // the sandboxed proxy above MITMs TLS with its own CA, which Chromium (unlike
     // curl/node) doesn't trust out of the box — only relevant when a proxy is in play
@@ -162,17 +179,20 @@ async function main() {
     // only needs to open an authenticated CONNECT tunnel, not fetch anything real, so the
     // bare origin works and doesn't couple this to any one team's logo path.
     const primer = await context.newPage();
+    log("priming proxy auth");
     await primer.goto("https://a.espncdn.com/").catch(() => {});
     await primer.close();
   }
   const page = await context.newPage();
 
   try {
+    log("loading harness");
     await page.goto(`http://127.0.0.1:${port}${HARNESS_PATH}`);
     for (let i = 0; i < 40; i++) {
       if (await page.evaluate(() => window.__ready === true)) break;
       await sleep(250);
     }
+    log("harness ready, waiting for logos");
     await sleep(2500); // let the ESPN logos finish loading
 
     const box = await page.evaluate(() =>
@@ -186,11 +206,11 @@ async function main() {
       width: Math.floor(box.width / 2) * 2,
       height: Math.floor(box.height / 2) * 2,
     };
-    console.log("clip", clip);
+    log(`clip ${JSON.stringify(clip)}`);
 
     const d = makeDriver(page, framesDir, clip);
     await runScenario(page, d);
-    console.log("frames", d.frameCount());
+    log(`frames ${d.frameCount()}`);
   } finally {
     await context.close();
     await browser.close();
@@ -198,6 +218,7 @@ async function main() {
   }
 
   const palette = join(framesDir, "palette.png");
+  log("encoding palette");
   execFileSync("ffmpeg", [
     "-y", "-loglevel", "error",
     "-framerate", String(FPS),
@@ -205,6 +226,7 @@ async function main() {
     "-vf", `scale=${OUT_WIDTH}:-2:flags=lanczos,palettegen=max_colors=128:stats_mode=diff`,
     palette,
   ]);
+  log("encoding gif");
   execFileSync("ffmpeg", [
     "-y", "-loglevel", "error",
     "-framerate", String(FPS),
@@ -215,7 +237,7 @@ async function main() {
   ]);
 
   rmSync(framesDir, { recursive: true, force: true });
-  console.log(`wrote ${outPath}`);
+  log(`wrote ${outPath}`);
 }
 
 main().catch((err) => {

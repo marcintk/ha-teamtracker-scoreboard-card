@@ -2,13 +2,14 @@ import { html, nothing, type TemplateResult } from "lit";
 import { keyed } from "lit/directives/keyed.js";
 import { unsafeHTML } from "lit/directives/unsafe-html.js";
 import type { BlinkTracker } from "./blink.js";
+import { FILTER_LABEL } from "./carousel.js";
 import type { RenderOptions } from "./config.js";
 import { sectionBlinkOn } from "./config-match.js";
 import { CSS_VARS } from "./css-vars.js";
 import { buildRowView, type RowFlags } from "./row-view.js";
 import { selectRows } from "./section-rows.js";
 import { CARD_STYLES } from "./styles.js";
-import type { ColorsConfig, HassEntity, HassStates, SectionConfig } from "./types.js";
+import type { ColorsConfig, HassEntity, HassStates, SectionConfig, StateFilter } from "./types.js";
 import { DEFAULT_ROW_HEIGHT, DEFAULT_ROW_PADDING, DEFAULT_TV_BADGE_CHARS } from "./utils.js";
 import { logoHtml, messageHtml, tvHtml } from "./widgets.js";
 
@@ -62,6 +63,9 @@ const spacerStyle = (rows: number): string =>
  *  the same 9-positional-param shallowness `rowHtml` was already fixed for. */
 export interface SectionFlags extends Partial<Omit<RenderOptions, "colors">> {
   carousel?: boolean;
+  stateFilter?: StateFilter;
+  /** explain an empty section instead of hiding it; set when no visible section has a game */
+  emptyMessage?: boolean;
   controls?: TemplateResult | typeof nothing;
   /** per-row blink display; omitted means nothing blinks */
   blink?: Pick<BlinkTracker, "rowView">;
@@ -81,6 +85,8 @@ export function sectionHtml(
     tvBadge = DEFAULT_TV_BADGE_CHARS,
     nameFormat = "name",
     liveFirst = false,
+    stateFilter,
+    emptyMessage = false,
     blink,
   } = flags;
   const { name } = section;
@@ -94,9 +100,11 @@ export function sectionHtml(
     controls === nothing
       ? html`<div class="section-header" style=${colors.header ? `color:${colors.header}` : nothing}><span class="section-title">${name}</span></div>`
       : html`<div class="section-header has-controls" style=${colors.header ? `color:${colors.header}` : nothing}><span class="section-title">${name}</span>${controls}</div>`;
-  const emptyHtml = () =>
-    html`${header}<div class="empty">No games found — check your section prefixes.</div>`;
-  const rows = selectRows(section, states, entityIds, { liveFirst }).map(
+  const emptyText = stateFilter
+    ? `No games match the ${FILTER_LABEL[stateFilter]} filter.`
+    : "No games found — check your section prefixes.";
+  const emptyHtml = () => html`${header}<div class="empty">${emptyText}</div>`;
+  const rows = selectRows(section, states, entityIds, { liveFirst, stateFilter }).map(
     ({ entityId, special, opponentSpecial }) => {
       // selectRows only returns ids present in states with a valid state, so this is defined
       const entity = states[entityId] as HassEntity;
@@ -113,13 +121,17 @@ export function sectionHtml(
     }
   );
 
-  const missingRows = Math.max(0, Number(section.min_rows ?? 0) - rows.length);
+  const missingRows = Math.max(0, Number(section.preserved ?? 0) - rows.length);
   const spacer = missingRows
     ? html`<div class="row-spacer" style=${spacerStyle(missingRows)}></div>`
     : nothing;
 
   if (!rows.length)
-    return carousel ? emptyHtml() : missingRows ? html`${header}${spacer}` : nothing;
+    return carousel || stateFilter || emptyMessage
+      ? emptyHtml()
+      : missingRows || controls !== nothing
+        ? html`${header}${spacer}`
+        : nothing;
   return html`${header}${rows}${spacer}`;
 }
 
@@ -132,9 +144,10 @@ export interface CardTemplateInput {
   trackedBySection: ReadonlyMap<number, string[]>;
   options: RenderOptions;
   blink: Pick<BlinkTracker, "rowView">;
-  carousel: boolean;
+  rotatingSections: ReadonlySet<number>;
   visibleSections: Array<[number, SectionConfig]>;
   slideControls: TemplateResult | typeof nothing;
+  stateFilter?: StateFilter;
   haCardStyle: string;
   versionBadge: TemplateResult | typeof nothing;
   /** pre-rendered debug-overlay table HTML, or null when `debug` is off. */
@@ -146,6 +159,14 @@ export interface CardTemplateInput {
  *  lit's `render()`; this function owns none of that, so it's testable with a plain
  *  object in, a `TemplateResult` out. */
 export function buildCardTemplate(input: CardTemplateInput): TemplateResult {
+  const controlsOwner = input.visibleSections[0]?.[0];
+  const anyRows = input.visibleSections.some(
+    ([i, section]) =>
+      selectRows(section, input.states, input.trackedBySection.get(i) as string[], {
+        liveFirst: input.options.liveFirst,
+        stateFilter: input.stateFilter,
+      }).length > 0
+  );
   const sectionTemplates = input.visibleSections.map(([i, section]) =>
     sectionHtml(
       section,
@@ -154,9 +175,11 @@ export function buildCardTemplate(input: CardTemplateInput): TemplateResult {
       input.options.colors,
       {
         ...input.options,
-        carousel: input.carousel && !section.pinned,
-        controls: section.pinned ? nothing : input.slideControls,
+        carousel: input.rotatingSections.has(i),
+        controls: i === controlsOwner ? input.slideControls : nothing,
         blink: input.blink,
+        stateFilter: input.stateFilter,
+        emptyMessage: !anyRows,
       }
     )
   );

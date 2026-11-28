@@ -4,6 +4,8 @@ import {
   buildHaCardStyle,
   cardRows,
   resolveVisibleSections,
+  rotatingGroups,
+  rotationLength,
   rowGeometryPx,
 } from "../src/layout.js";
 import type { SectionConfig } from "../src/types.js";
@@ -21,22 +23,67 @@ describe("buildHaCardStyle", () => {
   });
 });
 
-describe("pinned sections", () => {
+describe("grouped sections", () => {
   const secs = [
-    { name: "A", limit: 2, pinned: true },
-    { name: "B", limit: 5 },
-    { name: "C", limit: 8 },
+    { name: "A", limit: 2 },
+    { name: "B", limit: 5, group: 1 },
+    { name: "C", limit: 8, group: 1 },
   ] as SectionConfig[];
 
-  it("cardRows adds pinned rows to the tallest rotating section in carousel mode", () => {
+  it("cardRows adds ungrouped rows to the tallest member of each group in carousel mode", () => {
     expect(cardRows(secs, true)).toBe(3 + 9);
+    const twoGroups = [
+      { limit: 2 },
+      { limit: 3, group: 1 },
+      { limit: 4, group: 1 },
+      { limit: 6, group: 2 },
+      { limit: 1, group: 2 },
+    ] as SectionConfig[];
+    expect(cardRows(twoGroups, true)).toBe(3 + 5 + 7);
   });
 
   it("cardRows still stacks everything when not in carousel mode", () => {
     expect(cardRows(secs, false)).toBe(3 + 6 + 9);
   });
 
-  it("resolveVisibleSections keeps pinned sections and rotates the rest, in config order", () => {
+  it("rotatingGroups lists groups of two or more by first appearance, ignoring lone groups", () => {
+    const grouped = [
+      {},
+      { group: 3 },
+      { group: 1 },
+      { group: 3 },
+      { group: 2 },
+      { group: 1 },
+    ] as SectionConfig[];
+    expect(rotatingGroups(grouped)).toEqual([
+      [1, 3],
+      [2, 5],
+    ]);
+  });
+
+  it("rotationLength is the least common multiple of the group sizes, 1 with no group", () => {
+    expect(rotationLength([{}, { group: 1 }] as SectionConfig[])).toBe(1);
+    const sizes = [1, 1, 2, 2, 2].map((group) => ({ group })) as SectionConfig[];
+    expect(rotationLength(sizes)).toBe(6);
+  });
+
+  it("resolveVisibleSections shows one member per group, wrapping each group by its own size", () => {
+    const grouped = [
+      { name: "P" },
+      { name: "A", group: 1 },
+      { name: "B", group: 1 },
+      { name: "C", group: 2 },
+      { name: "D", group: 2 },
+      { name: "E", group: 2 },
+    ] as SectionConfig[];
+    const at = (step: number) => resolveVisibleSections(grouped, true, step).map(([i]) => i);
+    expect(at(0)).toEqual([0, 1, 3]);
+    expect(at(1)).toEqual([0, 2, 4]);
+    expect(at(2)).toEqual([0, 1, 5]);
+    expect(at(-1)).toEqual([0, 2, 5]);
+  });
+
+  it("resolveVisibleSections keeps ungrouped sections and rotates a group, in config order", () => {
     expect(resolveVisibleSections(secs, true, 0)).toEqual([
       [0, secs[0]],
       [1, secs[1]],
@@ -56,14 +103,17 @@ describe("pinned sections", () => {
   });
 });
 
-describe("cardRows with min_rows", () => {
-  it("reserves max(limit, min_rows) per section", () => {
-    expect(cardRows([{ limit: 3, min_rows: 6 }], false)).toBe(7);
-    expect(cardRows([{ limit: 8, min_rows: 2 }], false)).toBe(9);
+describe("cardRows with preserved", () => {
+  it("reserves max(limit, preserved) per section", () => {
+    expect(cardRows([{ limit: 3, preserved: 6 }], false)).toBe(7);
+    expect(cardRows([{ limit: 8, preserved: 2 }], false)).toBe(9);
   });
 
-  it("uses min_rows when picking the tallest rotating section", () => {
-    const sections = [{ limit: 5 }, { limit: 2, min_rows: 9 }] as SectionConfig[];
+  it("uses preserved when picking the tallest rotating section", () => {
+    const sections = [
+      { limit: 5, group: 1 },
+      { limit: 2, preserved: 9, group: 1 },
+    ] as SectionConfig[];
     expect(cardRows(sections, true)).toBe(10);
   });
 });
@@ -73,14 +123,18 @@ describe("cardRows", () => {
     expect(cardRows([{ limit: "5" as unknown as number }], false)).toBe(6);
   });
 
-  const sections = [{ limit: 3 }, { limit: 5 }, {}] as SectionConfig[];
+  const sections = [
+    { limit: 3, group: 1 },
+    { limit: 5, group: 1 },
+    { group: 2 },
+  ] as SectionConfig[];
 
   it("sums header + limit rows per section in stack mode", () => {
     expect(cardRows(sections, false)).toBe(21);
   });
 
-  it("takes the tallest section in carousel mode", () => {
-    expect(cardRows(sections, true)).toBe(11);
+  it("adds the tallest member of each group to the ungrouped rows in carousel mode", () => {
+    expect(cardRows(sections, true)).toBe(11 + 6);
   });
 
   it("returns 0 for no sections in both modes", () => {
@@ -126,7 +180,11 @@ describe("asPx / rowGeometryPx", () => {
 });
 
 describe("resolveVisibleSections", () => {
-  const secs = [{ limit: 1 }, { limit: 2 }, { limit: 3 }] as SectionConfig[];
+  const secs = [
+    { limit: 1, group: 1 },
+    { limit: 2, group: 1 },
+    { limit: 3, group: 1 },
+  ] as SectionConfig[];
 
   it("returns all sections with indexes in stack mode", () => {
     expect(resolveVisibleSections(secs, false, 5)).toEqual([
@@ -136,7 +194,7 @@ describe("resolveVisibleSections", () => {
     ]);
   });
 
-  it("wraps slide index in carousel mode, including negatives", () => {
+  it("wraps the step in carousel mode, including negatives", () => {
     expect(resolveVisibleSections(secs, true, 4)).toEqual([[1, secs[1]]]);
     expect(resolveVisibleSections(secs, true, -1)).toEqual([[2, secs[2]]]);
   });
@@ -153,8 +211,12 @@ describe("mutation-hardening", () => {
   });
 
   it("cardRows excludes pinned sections from the rotating max", () => {
-    const sections = [{ limit: 10, pinned: true }, { limit: 2 }] as SectionConfig[];
-    expect(cardRows(sections, true)).toBe(11 + 3);
+    const sections = [
+      { limit: 10 },
+      { limit: 2, group: 1 },
+      { limit: 7, group: 1 },
+    ] as SectionConfig[];
+    expect(cardRows(sections, true)).toBe(11 + 8);
   });
 
   it("buildHaCardStyle yields an empty string with nothing to emit", () => {

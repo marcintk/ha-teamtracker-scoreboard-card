@@ -51,22 +51,65 @@ Add a **Manual card** to your dashboard and paste:
 
 ```yaml
 type: custom:ha-teamtracker-scoreboard-card
-mode: slide
 sections:
-  - name: My Teams
-    pinned: true
+  - name: NBA Scoreboard
+    prefix: sensor.nba_
+  - name: NHL Scoreboard
+    prefix: sensor.nhl_
+```
+
+By default every section is shown at once, one below the other (a **stack**).
+
+### Rotating sections
+
+To make some sections take turns instead, give them the same `group` number. Sections that share a
+`group` appear in one spot, one at a time, switching every `slide_sec` seconds (default `45`).
+Sections without a `group` stay on screen all the time.
+
+**Example 1 — one section always shown, two take turns**
+
+```yaml
+type: custom:ha-teamtracker-scoreboard-card
+sections:
+  - name: My Teams # no group → always shown
     entities:
       - sensor.nba_lal
       - sensor.epl_ars
   - name: NBA Scoreboard
     prefix: sensor.nba_
-    limit: 5
+    group: 1 # NBA and NHL share group 1 →
   - name: NHL Scoreboard
     prefix: sensor.nhl_
-    limit: 5
+    group: 1 # → they alternate in one spot below My Teams
 ```
 
-`My Teams` stays pinned while the NBA and NHL sections take turns below it (`mode: slide`).
+The card shows `My Teams` plus either NBA or NHL, switching every 45 seconds.
+
+**Example 2 — two independent rotating spots**
+
+```yaml
+type: custom:ha-teamtracker-scoreboard-card
+slide_sec: 30
+sections:
+  - name: NBA Scoreboard
+    prefix: sensor.nba_
+    group: 1
+  - name: NHL Scoreboard
+    prefix: sensor.nhl_
+    group: 1
+  - name: Premier League
+    prefix: sensor.epl_
+    group: 2
+  - name: La Liga
+    prefix: sensor.liga_
+    group: 2
+```
+
+The top spot alternates NBA / NHL and the bottom spot alternates Premier League / La Liga, both
+every 30 seconds.
+
+A `group` used by only one section never rotates. While anything rotates, the card adds `‹` /
+stop-resume / `›` header controls.
 
 ## Display
 
@@ -77,19 +120,19 @@ for a game are merged into one row. Set `live_first: true` to pin live games abo
 
 ### Card
 
-| Option             | Type    | Default  | Description                                                                                                                                                         |
-| ------------------ | ------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `sections`         | list    | required | One entry per league — see [Section](#section)                                                                                                                      |
-| `tv_badge`         | number  | `4`      | Characters shown in the TV-network badge before the `>` overflow marker; `0` hides the badge                                                                        |
-| `mode`             | string  | `stack`  | `stack` shows every section; `slide` shows one at a time (needs ≥ 2 sections), auto-advancing with `‹` / stop-resume / `›` header controls                          |
-| `slide_sec`        | number  | `45`     | Seconds per section while `mode: slide`                                                                                                                             |
-| `name_format`      | string  | `name`   | Team label: `name` (Seahawks), `long_name` (Seattle Seahawks) or `abbr` (SEA); falls back to `name` if missing. Long names may truncate — widen `layout.team_width` |
-| `live_first`       | boolean | `false`  | Pin live (`IN`) games above the rest of each section; otherwise every row is ordered oldest to newest                                                               |
-| `highlight_winner` | boolean | `true`   | Colour the leading (`IN`) / winning (`POST`) team's name (`colors.name_leading` / `colors.name_winner`); `false` leaves both names plain                            |
-| `layout`           | map     | —        | Size / spacing / text-scale knobs — see [Layout](#layout)                                                                                                           |
-| `colors`           | map     | —        | Team colour overrides — see [Colors](#colors)                                                                                                                       |
-| `debug`            | boolean | `false`  | Pin a live-refresh overlay — **events** / **filtered** / **rendered** counters over 1m–3h windows, every 1s                                                         |
-| `show_version`     | boolean | `false`  | Show the card version badge, centred at the top                                                                                                                     |
+| Option             | Type    | Default  | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| ------------------ | ------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `sections`         | list    | required | One entry per league — see [Section](#section)                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `tv_badge`         | number  | `4`      | Characters shown in the TV-network badge before the `>` overflow marker; `0` hides the badge                                                                                                                                                                                                                                                                                                                                                                                            |
+| `slide_sec`        | number  | `45`     | Seconds each section stays up. Rotation turns on when two or more sections share a `group` number (see [Section](#section)) and adds `‹` / stop-resume / `›` header controls. The first section's header always carries `○` (pre) / `●` (live) / `✓` (post) / `★` (special teams only; the section's `special_teams`) buttons that show only `IN` / `PRE` / `POST` / special-team games in every section; the four buttons are mutually exclusive (click the active one again to clear) |
+| `show_buttons`     | boolean | `true`   | Show the filter and slide-control buttons in the header. `false` hides every button; with `prefers-reduced-motion` on, rotation then stays on the first section since it can't be resumed                                                                                                                                                                                                                                                                                               |
+| `name_format`      | string  | `name`   | Team label: `name` (Seahawks), `long_name` (Seattle Seahawks) or `abbr` (SEA); falls back to `name` if missing. Long names may truncate — widen `layout.team_width`                                                                                                                                                                                                                                                                                                                     |
+| `live_first`       | boolean | `false`  | Pin live (`IN`) games above the rest of each section; otherwise every row is ordered oldest to newest                                                                                                                                                                                                                                                                                                                                                                                   |
+| `highlight_winner` | boolean | `true`   | Colour the leading (`IN`) / winning (`POST`) team's name (`colors.name_leading` / `colors.name_winner`); `false` leaves both names plain                                                                                                                                                                                                                                                                                                                                                |
+| `layout`           | map     | —        | Size / spacing / text-scale knobs — see [Layout](#layout)                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `colors`           | map     | —        | Team colour overrides — see [Colors](#colors)                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `debug`            | boolean | `false`  | Pin a live-refresh overlay — **events** / **filtered** / **rendered** counters over 1m–3h windows, every 1s                                                                                                                                                                                                                                                                                                                                                                             |
+| `show_version`     | boolean | `false`  | Show the card version badge, centred at the top                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 
 ### Refresh
 
@@ -102,16 +145,16 @@ The card re-renders when a tracked sensor's state changes.
 
 ### Section
 
-| Field                   | Type    | Default   | Description                                                                                                                                                            |
-| ----------------------- | ------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `section.name`          | string  | required  | Header label shown above the section                                                                                                                                   |
-| `section.prefix`        | string  | optional* | Entity ID prefix, e.g. `sensor.nba_`                                                                                                                                   |
-| `section.entities`      | list    | optional* | Explicit list of entity IDs, included in addition to any `prefix` match — for entities renamed away from a shared prefix, or cherry-picked from elsewhere              |
-| `section.pinned`        | boolean | `false`   | With `mode: slide`, keep this section always visible while the other sections rotate (needs ≥ 2 unpinned sections to rotate); ignored in `stack` mode                  |
-| `section.min_rows`      | number  | —         | Always reserve space for at least this many rows, even with fewer games (blank space fills the gap) — e.g. `limit: 5`, `min_rows: 5` keeps a section the same height   |
-| `section.limit`         | number  | `10`      | Max rows to show — takes the first N rows of the display order                                                                                                         |
-| `section.score_blink`   | boolean | `true`    | Blink the previous score once after a goal/basket, then reveal the new one; `false` (or a legacy `0`) turns it off; any other value counts as `true`                   |
-| `section.special_teams` | list    | `[]`      | Teams to highlight — either the full entity ID or the part after `prefix`, e.g. `bos` for `sensor.nba_bos`. Matched teams get their name colored `colors.name_special` |
+| Field                   | Type    | Default   | Description                                                                                                                                                                                                                     |
+| ----------------------- | ------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `section.name`          | string  | required  | Header label shown above the section                                                                                                                                                                                            |
+| `section.prefix`        | string  | optional* | Entity ID prefix, e.g. `sensor.nba_`                                                                                                                                                                                            |
+| `section.entities`      | list    | optional* | Explicit list of entity IDs, included in addition to any `prefix` match — for entities renamed away from a shared prefix, or cherry-picked from elsewhere                                                                       |
+| `section.group`         | number  | —         | Sections sharing a number take turns in one spot, one at a time, every `slide_sec`; each number rotates independently. A section without `group` is always shown (the default). A number used by a single section never rotates |
+| `section.preserved`     | number  | `0`       | Always reserve space for at least this many rows, even with fewer games (blank space fills the gap) — e.g. `limit: 5`, `preserved: 5` keeps a section the same height                                                           |
+| `section.limit`         | number  | `10`      | Max rows to show — takes the first N rows of the display order                                                                                                                                                                  |
+| `section.score_blink`   | boolean | `true`    | Blink the previous score once after a goal/basket, then reveal the new one; `false` (or a legacy `0`) turns it off; any other value counts as `true`                                                                            |
+| `section.special_teams` | list    | `[]`      | Teams to highlight — either the full entity ID or the part after `prefix`, e.g. `bos` for `sensor.nba_bos`. Matched teams get their name colored `colors.name_special`                                                          |
 
 \* `prefix` and `entities` combine (a section's entities are the union of both); a section with
 neither set matches every tracked entity. An entity matching more than one section (e.g. a league
