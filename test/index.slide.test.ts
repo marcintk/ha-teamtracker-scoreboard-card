@@ -678,6 +678,13 @@ describe("SportScoreboardCard slide mode", () => {
       expect(renderSpy).not.toHaveBeenCalled();
     });
 
+    it("setConfig starts the rotation timer even before hass arrives", () => {
+      const card = makeCard();
+      card.setConfig({ sections: two, mode: "slide", slide_sec: 30 } as SlideCfg);
+      vi.advanceTimersByTime(30_000);
+      expect(card._carousel.index).toBe(1);
+    });
+
     it("_syncSlideTimer tolerates a missing config", () => {
       const card = makeCard();
       card._carousel.configure(null);

@@ -26,6 +26,18 @@ describe("SportScoreboardCard core", () => {
       expect(config?.sections?.length).toBeGreaterThan(0);
       expect(config).not.toHaveProperty("height");
     });
+
+    it("returns the exact NBA and NHL stub sections", () => {
+      const Cls = customElements.get("ha-teamtracker-scoreboard-card") as
+        | typeof SportScoreboardCard
+        | undefined;
+      expect(Cls?.getStubConfig()).toEqual({
+        sections: [
+          { name: "NBA Scoreboard", prefix: "sensor.nba_", limit: 10, special_teams: [] },
+          { name: "NHL Scoreboard", prefix: "sensor.nhl_", limit: 5, special_teams: [] },
+        ],
+      });
+    });
   });
 
   describe("getCardSize", () => {
@@ -480,6 +492,29 @@ describe("SportScoreboardCard core", () => {
       card._hass = makeHass({});
       card._render();
       expect(card.shadowRoot?.innerHTML).toContain("error");
+    });
+
+    it("shows the exact message when sections is empty", () => {
+      const card = makeCard();
+      card._config = { sections: [] };
+      card._hass = makeHass({});
+      card._render();
+      expect(card.shadowRoot?.textContent).toContain(
+        "Add at least one section to your card config."
+      );
+    });
+
+    it("logs render errors with a prefix", () => {
+      const card = makeCard();
+      card._config = { sections: [nbaSection] };
+      card._hass = null;
+      const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+      card._render();
+      expect(spy).toHaveBeenCalledWith(
+        "ha-teamtracker-scoreboard-card render error:",
+        expect.any(Error)
+      );
+      spy.mockRestore();
     });
 
     it("shows error when render throws internally", () => {
