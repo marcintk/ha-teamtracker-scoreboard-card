@@ -1,10 +1,17 @@
 {
   "name": "ha-teamtracker-scoreboard-card",
-  "version": "1.4.0",
+  "version": "0.0.0-dev",
+  "description": "A Lovelace card for Home Assistant that displays TeamTracker sports scores",
+  "keywords": [
+    "home-assistant",
+    "lovelace",
+    "lovelace-card",
+    "scoreboard",
+    "sports",
+    "teamtracker"
+  ],
+  "license": "MIT",
   "type": "module",
-  "engines": {
-    "node": "26.x"
-  },
   "scripts": {
     "prepare": "git config core.hooksPath .githooks 2>/dev/null || true",
     "build": "rollup -c",
@@ -26,6 +33,13 @@
     "demo:record": "node scripts/demo/record-demo.mjs",
     "quantify": "node \"$(node -p \"require(process.env.HOME+'/.claude/plugins/installed_plugins.json').plugins['human-factor@marcintk-plugins'][0].installPath\")/src/tools/quantify.mjs\""
   },
+  "engines": {
+    "node": "26.x"
+  },
+  "prettier": {
+    "proseWrap": "always",
+    "printWidth": 100
+  },
   "devDependencies": {
     "@biomejs/biome": "^2.6.9",
     "@rollup/plugin-node-resolve": "^16.0.3",
@@ -46,12 +60,8 @@
   "dependencies": {
     "lit": "^3.3.3"
   },
-  "prettier": {
-    "proseWrap": "always",
-    "printWidth": 100
-  },
   "overrides": {
-    "minimatch": "^11.0.9",
-    "qs": "^6.17.1"
+    "qs": "^6.16.1",
+    "minimatch": "^11.0.1"
   }
 }

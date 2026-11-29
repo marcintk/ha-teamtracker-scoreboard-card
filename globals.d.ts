@@ -1,5 +1,5 @@
 // `__CARD_VERSION__` is injected by rollup.config.mjs (intro) and vitest.config.mjs (define),
-// so its type lives here. Referenced from tsconfig `include`.
+// so its type lives here.
 
 declare const __CARD_VERSION__: string;
 
