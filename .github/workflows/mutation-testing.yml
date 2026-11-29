@@ -4,8 +4,6 @@ on:
   schedule:
     - cron: "0 3 * * 0" # weekly, Sunday 03:00 UTC
   workflow_dispatch:
-  push:
-    branches: ["mutation-testing"]
 
 permissions:
   contents: read
@@ -17,7 +15,7 @@ concurrency:
 jobs:
   mutate:
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    timeout-minutes: 360
     permissions:
       contents: read
       issues: write
