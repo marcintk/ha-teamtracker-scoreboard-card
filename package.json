@@ -15,7 +15,7 @@
     "test:watch": "vitest",
     "check": "biome check --write src/ test/",
     "typecheck": "tsc --noEmit",
-    "check:ci": "tsc --noEmit && biome check src/ test/ && prettier --check \"**/*.md\"",
+    "check:ci": "tsc --noEmit && biome check --error-on-warnings src/ test/ && prettier --check \"**/*.md\"",
     "format:md": "prettier --write \"**/*.md\"",
     "demo:record": "node scripts/demo/record-demo.mjs",
     "quantify": "node \"$(node -p \"require(process.env.HOME+'/.claude/plugins/installed_plugins.json').plugins['human-factor@marcintk-plugins'][0].installPath\")/src/tools/quantify.mjs\""
