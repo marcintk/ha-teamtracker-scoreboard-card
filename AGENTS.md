@@ -5,7 +5,7 @@ TypeScript + Rollup → `dist/card.js` | Vitest | Biome + Prettier | HACS plugin
 ## Commands
 
 ```bash
-mise install           # provision node 24 (mise.toml)
+mise install           # provision the toolchain (mise.toml)
 mise run setup         # npm install + enable git hooks, once per clone
 
 mise run build         # bundle src/ → dist/card.js
