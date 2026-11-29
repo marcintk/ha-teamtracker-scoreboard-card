@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 const root = path.resolve(import.meta.dirname, "..");
 
-describe("git hooks wiring (issue #176)", () => {
+describe("git hooks wiring", () => {
   it("has an executable .githooks/pre-push that runs the check gate", () => {
     const hookPath = path.join(root, ".githooks", "pre-push");
     const stat = statSync(hookPath);
