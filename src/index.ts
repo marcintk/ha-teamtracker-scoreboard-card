@@ -153,7 +153,6 @@ export class SportScoreboardCard extends HTMLElement {
       render(template, this._root);
     } catch (e) {
       this._showError((e as Error).message);
-      // biome-ignore lint/suspicious/noConsole: intentional render error logging
       console.error("ha-teamtracker-scoreboard-card render error:", e);
     }
   }
