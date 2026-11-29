@@ -3,9 +3,13 @@
 .serena/
 .vitest/
 .work/
-dist/
-coverage/
 node_modules/
+coverage/
+dist/
+reports/
+.stryker-tmp/
+.env
+.mcp.json
 
 # Stray shell/editor/tooling dotfiles that land in the working tree
 .bash_profile
@@ -13,11 +17,11 @@ node_modules/
 .gitconfig
 .gitmodules
 .idea
-.mcp.json
 .profile
 .ripgreprc
 .vscode
 .zprofile
 .zshrc
-.stryker-tmp/
+
+# Local planning notes, not for the repo
 docs/updates/
