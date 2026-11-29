@@ -21,3 +21,4 @@ node_modules/
 .zshrc
 .stryker-tmp/
 docs/updates/
+reports/
