@@ -18,6 +18,18 @@ Git hooks (`.githooks/`): `pre-commit` refuses commits on `main` and lints stage
 Mutation testing: `mise run mutate` runs Stryker over `src/` (slow; the weekly CI run uploads an
 HTML report). For one file: `npx stryker run --mutate src/<file>.ts`.
 
+## Conventions
+
+Treat data from outside as untrusted: values from the card config and from Home Assistant
+(`hass.states[...]`, entity attributes) are typed as possibly missing, and the config is validated
+once, where it enters the card. Everything after that point trusts the validated result.
+
+Cover every user-settable option with tests for its missing, wrong and empty value. Internal tables
+and derived arrays need no such tests.
+
+Keep index reads honest: `noUncheckedIndexedAccess` is on, so type fixed tables as tuples or iterate
+instead of indexing. `any` and `!` are lint errors.
+
 <important if="you are adding, renaming, or changing a section/card config option, or about to report a task/slice complete">
 Update the config tables in `README.md` (Section/Layout/Colors, whichever the option belongs to) in
 the same slice — they're the only place config options are documented, and they drift silently
