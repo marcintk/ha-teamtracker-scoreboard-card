@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { CardConfig } from "../src/types.js";
-import { haCardStyle } from "./helpers.js";
 import { baseAttrs, makeCard, makeHass, makeState, nbaSection } from "./index.fixtures.js";
+import { haCardStyle } from "./toolkit.js";
 
 describe("SportScoreboardCard layout options", () => {
   describe("layout: map", () => {

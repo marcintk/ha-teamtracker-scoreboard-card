@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { gameKeyFor } from "../src/game-key.js";
-import { blinkEntries, useFakeTimers } from "./helpers.js";
 import { baseAttrs, makeCard, makeHass, makeState, nbaSection } from "./index.fixtures.js";
+import { blinkEntries, useFakeTimers } from "./toolkit.js";
 
 // Score-change detection, expiry and timer-arming themselves live in BlinkTracker
 // (test/blink.test.ts); this file

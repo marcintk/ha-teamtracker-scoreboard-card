@@ -6,7 +6,7 @@ import { rowHtml } from "../src/render.js";
 import { CARD_STYLES } from "../src/styles.js";
 import type { GameAttr, HassStates, HomeAssistant } from "../src/types.js";
 import { logoHtml, messageHtml, tvHtml } from "../src/widgets.js";
-import { snap, snapHtml } from "./helpers.js";
+import { snap, snapHtml } from "./toolkit.js";
 
 // ─── shared fixtures ──────────────────────────────────────────────────────────
 

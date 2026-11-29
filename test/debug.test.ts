@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { DebugMetrics } from "../src/debug.js";
-import { useFakeTimers } from "./helpers.js";
+import { useFakeTimers } from "./toolkit.js";
 
 describe("DebugMetrics", () => {
   useFakeTimers();

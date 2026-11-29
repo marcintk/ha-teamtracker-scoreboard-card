@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { SportScoreboardCard } from "../src/index.js";
-import { useFakeTimers } from "./helpers.js";
 import { baseAttrs, makeCard, makeHass, makeState, nbaSection } from "./index.fixtures.js";
+import { useFakeTimers } from "./toolkit.js";
 
 describe("SportScoreboardCard core", () => {
   describe("registration", () => {

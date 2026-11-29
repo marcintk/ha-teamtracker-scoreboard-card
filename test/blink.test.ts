@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { BlinkTracker } from "../src/blink.js";
 import { gameKeyFor } from "../src/game-key.js";
-import { blinkEntries, blinkHeld, useFakeTimers } from "./helpers.js";
 import { baseAttrs, makeState } from "./index.fixtures.js";
+import { blinkEntries, blinkHeld, useFakeTimers } from "./toolkit.js";
 
 // the window is the fixed BLINK_MS; tests only vary whether blinking is enabled.
 const OFF: ReadonlyMap<string, boolean> = new Map([["sensor.nba_lal", false]]);
