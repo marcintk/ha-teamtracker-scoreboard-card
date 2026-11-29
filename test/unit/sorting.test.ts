@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { comparatorFor, deduplicate, sortKeyFor } from "../src/sorting.js";
-import type { GameAttr, HassStates } from "../src/types.js";
+import { comparatorFor, deduplicate, sortKeyFor } from "../../src/sorting.js";
+import type { GameAttr, HassStates } from "../../src/types.js";
 
 const s = (attrs: GameAttr): HassStates[string] => ({ state: "", attributes: attrs });
 

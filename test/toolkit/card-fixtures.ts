@@ -1,8 +1,8 @@
 // Shared fixtures for the SportScoreboardCard test files (index.core / index.slide /
-// index.layout / index.blink). Importing "../src/index.js" registers the custom element.
-import "../src/index.js";
-import type { SportScoreboardCard } from "../src/index.js";
-import type { GameAttr, HassStates, HomeAssistant } from "../src/types.js";
+// index.layout / index.blink). Importing "../../src/index.js" registers the custom element.
+import "../../src/index.js";
+import type { SportScoreboardCard } from "../../src/index.js";
+import type { GameAttr, HassStates, HomeAssistant } from "../../src/types.js";
 
 export const makeHass = (states: HassStates = {}): HomeAssistant =>
   ({ states }) as unknown as HomeAssistant;

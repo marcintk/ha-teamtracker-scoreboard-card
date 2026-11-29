@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { selectRows } from "../src/section-rows.js";
-import type { GameAttr, HassStates } from "../src/types.js";
+import { selectRows } from "../../src/section-rows.js";
+import type { GameAttr, HassStates } from "../../src/types.js";
 
 const g = (state: string, attrs: GameAttr): HassStates[string] => ({ state, attributes: attrs });
 const ids = (rows: { entityId: string }[]) => rows.map((r) => r.entityId);

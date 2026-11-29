@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
-import { gameKeyFor } from "../src/game-key.js";
-import { baseAttrs, makeCard, makeHass, makeState, nbaSection } from "./index.fixtures.js";
-import { blinkEntries, useFakeTimers } from "./toolkit.js";
+import { gameKeyFor } from "../../src/game-key.js";
+import { baseAttrs, makeCard, makeHass, makeState, nbaSection } from "../toolkit/card-fixtures.js";
+import { blinkEntries, useFakeTimers } from "../toolkit/toolkit.js";
 
 // Score-change detection, expiry and timer-arming themselves live in BlinkTracker
-// (test/blink.test.ts); this file
+// (test/unit/blink.test.ts); this file
 // covers only what SportScoreboardCard adds on top: wiring the tracker's lifecycle into
 // setConfig / disconnectedCallback / _render.
 describe("SportScoreboardCard blink wiring", () => {

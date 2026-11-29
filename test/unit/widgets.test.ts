@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { gameView } from "../src/game-view.js";
-import type { GameAttr } from "../src/types.js";
-import { logoHtml, messageHtml, tvHtml } from "../src/widgets.js";
-import { doc } from "./toolkit.js";
+import { gameView } from "../../src/game-view.js";
+import type { GameAttr } from "../../src/types.js";
+import { logoHtml, messageHtml, tvHtml } from "../../src/widgets.js";
+import { doc } from "../toolkit/toolkit.js";
 
 const sidesOf = (attr: GameAttr) => gameView({ state: "IN", attributes: attr });
 

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { RefreshScheduler, type RefreshSchedulerOptions } from "../src/refresh-scheduler.js";
-import type { CardConfig, HomeAssistant } from "../src/types.js";
+import { RefreshScheduler, type RefreshSchedulerOptions } from "../../src/refresh-scheduler.js";
+import type { CardConfig, HomeAssistant } from "../../src/types.js";
 
 const mk = (state: string) => ({ states: { "sensor.a": { state } } }) as unknown as HomeAssistant;
 

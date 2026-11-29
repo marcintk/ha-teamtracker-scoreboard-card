@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { resolveRenderOptions } from "../src/config";
+import { resolveRenderOptions } from "../../src/config";
 
 const resolve = (extra: Record<string, unknown> = {}) =>
   resolveRenderOptions({ sections: [], ...extra } as never);

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { CancelableTimer } from "../src/timer.js";
-import { useFakeTimers } from "./toolkit.js";
+import { CancelableTimer } from "../../src/timer.js";
+import { useFakeTimers } from "../toolkit/toolkit.js";
 
 describe("CancelableTimer", () => {
   useFakeTimers();

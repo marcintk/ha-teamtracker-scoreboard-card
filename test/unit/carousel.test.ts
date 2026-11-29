@@ -1,8 +1,8 @@
 import { render } from "lit";
 import { describe, expect, it, vi } from "vitest";
-import { Carousel, prefersReducedMotion } from "../src/carousel.js";
-import type { SectionConfig } from "../src/types.js";
-import { useFakeTimers } from "./toolkit.js";
+import { Carousel, prefersReducedMotion } from "../../src/carousel.js";
+import type { SectionConfig } from "../../src/types.js";
+import { useFakeTimers } from "../toolkit/toolkit.js";
 
 describe("Carousel", () => {
   useFakeTimers();
