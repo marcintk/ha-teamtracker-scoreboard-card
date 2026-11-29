@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { SportScoreboardCard } from "../src/index.js";
-import { baseAttrs, makeCard, makeHass, makeState, nbaSection } from "./index.fixtures.js";
-import { haCardStyle, useFakeTimers } from "./toolkit.js";
+import type { SportScoreboardCard } from "../../src/index.js";
+import { baseAttrs, makeCard, makeHass, makeState, nbaSection } from "../toolkit/card-fixtures.js";
+import { haCardStyle, useFakeTimers } from "../toolkit/toolkit.js";
 
 const slideNba = { ...nbaSection, group: 1 };
 

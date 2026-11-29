@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { colorVar, scoreBg, scoreColor, teamColor } from "../src/display.js";
-import { gameView } from "../src/game-view.js";
-import { buildRowView } from "../src/row-view.js";
-import type { GameAttr } from "../src/types.js";
-import { baseAttrs, makeState } from "./index.fixtures.js";
+import { colorVar, scoreBg, scoreColor, teamColor } from "../../src/display.js";
+import { gameView } from "../../src/game-view.js";
+import { buildRowView } from "../../src/row-view.js";
+import type { GameAttr } from "../../src/types.js";
+import { baseAttrs, makeState } from "../toolkit/card-fixtures.js";
 
 const DEFAULT_NAME = "var(--ttsc-name-default-color, #777)";
 const none = {};

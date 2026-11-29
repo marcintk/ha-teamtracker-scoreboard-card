@@ -1,10 +1,10 @@
 import { html, nothing } from "lit";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { BlinkTracker, type RowBlink } from "../src/blink.js";
-import { buildCardTemplate, rowHtml, type SectionFlags, sectionHtml } from "../src/render.js";
-import type { GameAttr, HassStates, SectionConfig } from "../src/types.js";
-import { BLINK_MS } from "../src/utils.js";
-import { doc } from "./toolkit.js";
+import { BlinkTracker, type RowBlink } from "../../src/blink.js";
+import { buildCardTemplate, rowHtml, type SectionFlags, sectionHtml } from "../../src/render.js";
+import type { GameAttr, HassStates, SectionConfig } from "../../src/types.js";
+import { BLINK_MS } from "../../src/utils.js";
+import { doc } from "../toolkit/toolkit.js";
 
 const makeState = (state: string, attrs: GameAttr) => ({ state, attributes: attrs });
 

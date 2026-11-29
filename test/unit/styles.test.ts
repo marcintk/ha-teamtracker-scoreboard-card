@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { rowHtml } from "../src/render.js";
-import type { GameAttr } from "../src/types.js";
-import { doc } from "./toolkit.js";
+import { rowHtml } from "../../src/render.js";
+import type { GameAttr } from "../../src/types.js";
+import { doc } from "../toolkit/toolkit.js";
 
 // ─── rowHtml inline styles ────────────────────────────────────────────────────
 

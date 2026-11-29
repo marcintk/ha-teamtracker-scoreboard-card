@@ -18,6 +18,18 @@ Git hooks (`.githooks/`): `pre-commit` refuses commits on `main` and lints stage
 Mutation testing: `mise run mutate` runs Stryker over `src/` (slow; the weekly CI run uploads an
 HTML report). For one file: `npx stryker run --mutate src/<file>.ts`.
 
+## Tests
+
+- `test/unit/` mirrors `src/`: one file per source file (`index.*.test.ts` for the element), run
+  in-process, may reach into private fields.
+- `test/integration/` drives the card only through the element: `createElement`, `setConfig`,
+  `hass`, attach/detach, `getCardSize`, `getStubConfig`, and assertions on `shadowRoot`. No private
+  fields, no imports from `src/` other than `index`. `test/repo-rules.test.ts` enforces this and the
+  git hook wiring.
+- `test/toolkit/` holds the shared fixtures and helpers.
+- `npx vitest run test/integration --coverage` shows what the public interface alone covers of
+  `src/index.ts`; moving `index.*` unit tests there through the DOM is still to do.
+
 ## Conventions
 
 Treat data from outside as untrusted: values from the card config and from Home Assistant

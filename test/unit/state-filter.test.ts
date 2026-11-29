@@ -1,6 +1,6 @@
 import { render } from "lit";
 import { describe, expect, it, vi } from "vitest";
-import { FILTER_LABEL, StateFilterControl } from "../src/state-filter.js";
+import { FILTER_LABEL, StateFilterControl } from "../../src/state-filter.js";
 
 describe("StateFilterControl", () => {
   const make = () => {

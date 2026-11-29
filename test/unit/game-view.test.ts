@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { gameView } from "../src/game-view.js";
-import { makeState } from "./index.fixtures.js";
+import { gameView } from "../../src/game-view.js";
+import { makeState } from "../toolkit/card-fixtures.js";
 
 const st = (attrs: Record<string, unknown>) => makeState("IN", attrs as never);
 

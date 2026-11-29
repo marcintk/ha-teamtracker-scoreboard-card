@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
-import "../src/index.js";
-import { gameView } from "../src/game-view.js";
-import type { SportScoreboardCard } from "../src/index.js";
-import { rowHtml } from "../src/render.js";
-import { CARD_STYLES } from "../src/styles.js";
-import type { GameAttr, HassStates, HomeAssistant } from "../src/types.js";
-import { logoHtml, messageHtml, tvHtml } from "../src/widgets.js";
-import { snap, snapHtml } from "./toolkit.js";
+import "../../src/index.js";
+import { gameView } from "../../src/game-view.js";
+import type { SportScoreboardCard } from "../../src/index.js";
+import { rowHtml } from "../../src/render.js";
+import { CARD_STYLES } from "../../src/styles.js";
+import type { GameAttr, HassStates, HomeAssistant } from "../../src/types.js";
+import { logoHtml, messageHtml, tvHtml } from "../../src/widgets.js";
+import { snap, snapHtml } from "../toolkit/toolkit.js";
 
 // ─── shared fixtures ──────────────────────────────────────────────────────────
 

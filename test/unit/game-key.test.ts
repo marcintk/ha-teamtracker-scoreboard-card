@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { gameKeyFor } from "../src/game-key.js";
-import type { GameAttr, HassStates } from "../src/types.js";
+import { gameKeyFor } from "../../src/game-key.js";
+import type { GameAttr, HassStates } from "../../src/types.js";
 
 const s = (attrs: GameAttr): HassStates[string] => ({ state: "", attributes: attrs });
 

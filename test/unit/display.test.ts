@@ -11,9 +11,9 @@ import {
   scoreText,
   sideRelation,
   teamColor,
-} from "../src/display.js";
-import { gameView } from "../src/game-view.js";
-import type { GameAttr, GameState } from "../src/types.js";
+} from "../../src/display.js";
+import { gameView } from "../../src/game-view.js";
+import type { GameAttr, GameState } from "../../src/types.js";
 
 // Sides as the new API takes them, built from an attr set; `self`/`other` by visual side.
 const sides = (attr: GameAttr, state = "IN") => gameView({ state, attributes: attr });

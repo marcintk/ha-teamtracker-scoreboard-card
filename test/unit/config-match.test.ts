@@ -5,8 +5,8 @@ import {
   isSpecialTeam,
   sectionBlinkOn,
   sectionMatches,
-} from "../src/config-match.js";
-import type { HassStates, SectionConfig } from "../src/types.js";
+} from "../../src/config-match.js";
+import type { HassStates, SectionConfig } from "../../src/types.js";
 
 // case table over the union (not either/or) precedence rule: a section matches an id
 // via prefix OR its explicit entities list, but once entities is set without a prefix,

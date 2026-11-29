@@ -7,8 +7,8 @@ import {
   rotatingGroups,
   rotationLength,
   rowGeometryPx,
-} from "../src/layout.js";
-import type { SectionConfig } from "../src/types.js";
+} from "../../src/layout.js";
+import type { SectionConfig } from "../../src/types.js";
 
 describe("buildHaCardStyle", () => {
   it("omits min-height in carousel mode when there are no sections", () => {

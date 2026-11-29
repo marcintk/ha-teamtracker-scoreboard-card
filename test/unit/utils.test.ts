@@ -10,7 +10,7 @@ import {
   isLive,
   safeLogoUrl,
   VALID_STATES,
-} from "../src/utils.js";
+} from "../../src/utils.js";
 
 describe("safeLogoUrl", () => {
   it("returns https URLs unchanged", () => {
