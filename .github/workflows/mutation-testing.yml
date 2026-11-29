@@ -36,6 +36,7 @@ jobs:
           command: ci
 
       - run: mise run mutate 2>&1 | tee mutation.log
+        shell: bash
 
       - name: Score in the job summary
         if: always()
