@@ -84,7 +84,10 @@ function makeDriver(page, framesDir, clip) {
 }
 
 async function runScenario(page, d) {
-  const set = (id, patch, state) => (log(`set ${id} ${JSON.stringify(patch)} ${state ?? ""}`), page.evaluate(([i, p, st]) => window.__set(i, p, st), [id, patch, state]));
+  const set = (id, patch, state) => {
+    log(`set ${id} ${JSON.stringify(patch)} ${state ?? ""}`);
+    return page.evaluate(([i, p, st]) => window.__set(i, p, st), [id, patch, state]);
+  };
   await d.hold(20); // rest on NBA (always shown) above NHL (first of the NHL / Premier League group)
 
   // .score-fresh blink is disabled under prefers-reduced-motion — enable it for the updates
@@ -103,13 +106,21 @@ async function runScenario(page, d) {
   await d.hold(24);
 
   // an upcoming NBA game tips off (PRE → IN), then scores
-  await set("sensor.nba_nyk", { team_score: 0, opponent_score: 0, clock: "Q1 12:00", kickoff_in: undefined }, "IN");
+  await set(
+    "sensor.nba_nyk",
+    { team_score: 0, opponent_score: 0, clock: "Q1 12:00", kickoff_in: undefined },
+    "IN"
+  );
   await d.hold(20);
   await set("sensor.nba_nyk", { team_score: 3, clock: "Q1 11:21" });
   await d.hold(24);
 
   // a live game ends (IN → POST): winner marked, clock shows Final
-  await set("sensor.epl_liv", { opponent_score: 2, team_score: 3, clock: "FT", team_winner: true }, "POST");
+  await set(
+    "sensor.epl_liv",
+    { opponent_score: 2, team_score: 3, clock: "FT", team_winner: true },
+    "POST"
+  );
   await d.hold(24);
 
   // the Live filter narrows every visible section to live games; click again to clear
@@ -220,19 +231,30 @@ async function main() {
   const palette = join(framesDir, "palette.png");
   log("encoding palette");
   execFileSync("ffmpeg", [
-    "-y", "-loglevel", "error",
-    "-framerate", String(FPS),
-    "-i", join(framesDir, "f%04d.png"),
-    "-vf", `scale=${OUT_WIDTH}:-2:flags=lanczos,palettegen=max_colors=128:stats_mode=diff`,
+    "-y",
+    "-loglevel",
+    "error",
+    "-framerate",
+    String(FPS),
+    "-i",
+    join(framesDir, "f%04d.png"),
+    "-vf",
+    `scale=${OUT_WIDTH}:-2:flags=lanczos,palettegen=max_colors=128:stats_mode=diff`,
     palette,
   ]);
   log("encoding gif");
   execFileSync("ffmpeg", [
-    "-y", "-loglevel", "error",
-    "-framerate", String(FPS),
-    "-i", join(framesDir, "f%04d.png"),
-    "-i", palette,
-    "-lavfi", `scale=${OUT_WIDTH}:-2:flags=lanczos[s];[s][1:v]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle`,
+    "-y",
+    "-loglevel",
+    "error",
+    "-framerate",
+    String(FPS),
+    "-i",
+    join(framesDir, "f%04d.png"),
+    "-i",
+    palette,
+    "-lavfi",
+    `scale=${OUT_WIDTH}:-2:flags=lanczos[s];[s][1:v]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle`,
     outPath,
   ]);
 
