@@ -1,24 +1,33 @@
+# Agent and tool workspaces
 .claude/
 !.claude/agents/
+.mcp.json
 .serena/
-.vitest/
 .work/
-dist/
-coverage/
-node_modules/
 
-# Stray shell/editor/tooling dotfiles that land in the working tree
+# Build, test and dependency output
+coverage/
+dist/
+node_modules/
+reports/
+.stryker-tmp/
+.vitest/
+
+# Editor and shell files that land in the working tree
 .bash_profile
 .bashrc
 .gitconfig
 .gitmodules
 .idea
-.mcp.json
 .profile
 .ripgreprc
 .vscode
 .zprofile
 .zshrc
-.stryker-tmp/
+
+# Local planning notes, not for the repo
+docs/design-notes/
 docs/updates/
-reports/
+
+# Secrets
+.env
