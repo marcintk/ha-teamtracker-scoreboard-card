@@ -1,5 +1,3 @@
-/// <reference path="../globals.d.ts" />
-
 import { html, nothing, render } from "lit";
 import { BlinkTracker } from "./blink.js";
 import { Carousel, prefersReducedMotion } from "./carousel.js";
