@@ -3,6 +3,13 @@ node = "26"
 
 [env]
 _.path = ["{{config_root}}/node_modules/.bin"]
+# The Claude Code sandbox does not let npm write ~/.npm.
+npm_config_cache = "{{config_root}}/target/npm-cache"
+
+[vars]
+# What Stryker must not copy. The flag replaces ignorePatterns in stryker.config.json, so its entries are
+# repeated first. Then: every run's temp dirs, and the root placeholders the Claude Code sandbox mounts.
+stryker_ignore = ".claude,coverage,dist,docs,reports,target,.stryker-tmp,/.bash_profile,/.bashrc,/.gitconfig,/.gitmodules,/.idea,/.mcp.json,/.profile,/.ripgreprc,/.vscode,/.zprofile,/.zshrc"
 
 [tasks.install]
 description = "install npm dependencies exactly as locked"
@@ -68,7 +75,7 @@ run = [{ task = "build" }, { task = "check" }]
 
 [tasks.mutate]
 description = "mutation testing of src/ with Stryker, report in reports/mutation/ (slow; weekly in CI)"
-run = "npx stryker run"
+run = 'npx stryker run --ignorePatterns "{{vars.stryker_ignore}}"'
 
 [tasks.mutate-summary]
 description = "print the last mutation report as a markdown table (the weekly CI run appends it to the job summary)"
@@ -104,6 +111,99 @@ run = "npm run demo:record"
 description = "install dependencies and enable the repo's git hooks"
 depends = ["install"]
 run = "git config core.hooksPath .githooks"
+
+[tasks.coverage-file]
+description = "coverage from one test file, no thresholds, own report dir"
+usage = 'arg "<test_file>"'
+run = '''
+dir="$(mktemp -d)"
+trap 'rm -rf "$dir"' EXIT
+vitest run "$usage_test_file" --exclude ".stryker-tmp/**" --coverage--coverage.reporter=text --coverage.reportsDirectory="$dir" --coverage.thresholds.statements=0 --coverage.thresholds.branches=0 --coverage.thresholds.functions=0 --coverage.thresholds.lines=0
+'''
+
+[tasks.mutate-file]
+description = "mutation testing of one source file, counts in $HF_MUTATION_OUTPUT/outcomes.json"
+usage = 'arg "<src_file>"'
+run = '''
+set -eu
+OUT="${HF_MUTATION_OUTPUT:-$(mktemp -d)}"
+mkdir -p "$OUT" .stryker-tmp
+OUT="$(cd "$OUT" && pwd)"
+TMP="$(mktemp -d .stryker-tmp/file.XXXXXX)"
+trap 'rm -rf "$TMP"' EXIT
+rm -f "$OUT/mutation.json" "$OUT/outcomes.json"
+export OUT TMP
+node -e '
+const fs = require("fs");
+const path = require("path");
+const base = JSON.parse(fs.readFileSync("stryker.config.json", "utf8"));
+const dotfiles = [".bash_profile", ".bashrc", ".gitconfig", ".gitmodules", ".idea", ".mcp.json", ".profile", ".ripgreprc", ".serena", ".vscode", ".work", ".zprofile", ".zshrc"];
+const config = Object.assign(base, {
+  mutate: [path.relative(process.cwd(), path.resolve(process.env.usage_src_file))],
+  reporters: ["clear-text", "json"],
+  jsonReporter: { fileName: process.env.OUT + "/mutation.json" },
+  thresholds: { high: 90, low: 80, break: null },
+  tempDirName: process.env.TMP,
+  ignorePatterns: base.ignorePatterns.concat(dotfiles, "target", ".stryker-tmp", ".human-factor"),
+});
+fs.writeFileSync(process.env.OUT + "/stryker.config.json", JSON.stringify(config));
+'
+stryker run "$OUT/stryker.config.json"
+node -e '
+const fs = require("fs");
+const report = JSON.parse(fs.readFileSync(process.env.OUT + "/mutation.json", "utf8"));
+const statuses = Object.values(report.files).flatMap((file) => file.mutants.map((mutant) => mutant.status));
+const count = (...wanted) => statuses.filter((status) => wanted.includes(status)).length;
+const outcomes = {
+  caught: count("Killed"),
+  missed: count("Survived", "NoCoverage"),
+  unviable: count("CompileError", "RuntimeError"),
+  timeout: count("Timeout"),
+};
+fs.writeFileSync(process.env.OUT + "/outcomes.json", JSON.stringify(outcomes));
+'
+'''
+
+[tasks.format]
+description = "format code and markdown in place"
+run = "npm run format"
+
+[tasks.format-check]
+description = "check code and markdown formatting, no writes"
+run = "npm run format:check"
+
+[tasks.lint-fix]
+description = "apply biome's safe lint fixes in place"
+run = "npm run lint:fix"
+
+[tasks.pre-push]
+description = "what the pre-push hook runs"
+run = [{ task = "check" }]
+
+[tasks.clean]
+description = "delete build, coverage and mutation leftovers"
+run = "rm -rf dist coverage reports .stryker-tmp .vitest"
+
+[tasks.deps-add]
+description = "add npm packages (pass names)"
+run = "npm install"
+
+[tasks.deps-remove]
+description = "remove npm packages (pass names)"
+run = "npm uninstall"
+
+[tasks.deps-install]
+description = "install the manifest's npm dependencies, plus any packages passed"
+run = "npm install"
+
+[tasks.deps-list]
+description = "list installed npm packages (pass names to narrow)"
+run = "npm ls"
+
+[tasks.deps-info]
+description = "published versions of an npm package"
+usage = 'arg "<package>"'
+run = 'npm view "$usage_package" versions'
 
 [tasks.quantify]
 description = "size/complexity numbers via the human-factor plugin (pass --line)"

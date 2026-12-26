@@ -12,6 +12,13 @@ node_modules/
 reports/
 .stryker-tmp/
 .vitest/
+target/
+
+# human-factor
+.human-factor/human.toml
+.human-factor/ideas/
+.human-factor/plans/
+.human-factor/scratch/
 
 # Editor and shell files that land in the working tree
 .bash_profile
